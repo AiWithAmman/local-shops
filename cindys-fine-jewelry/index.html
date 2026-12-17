@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#0c4a3e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="ring.js?v=5">
+<link rel="modulepreload" href="ring.js?v=6">
 </head>
 <body>
 <canvas id="ring" role="img" aria-label="A diamond ring and an engraved gold band that turn as you scroll"></canvas>
@@ -68,6 +68,6 @@ document.getElementById('open').textContent = says;
 const xmas = t.year === 2026 && t.month === 12 && (t.day < 20 ? 'Open Sunday, Dec 20, 11 am to 3 pm' : t.day === 20 ? 'Open today, 11 am to 3 pm' : t.day < 24 ? 'Open Christmas Eve until 6 pm' : t.day === 24 ? 'Open today until 6 pm' : t.day === 25 && 'Closed today. Merry Christmas!');
 if (xmas) document.querySelectorAll('.xmas').forEach(e => { e.textContent = xmas.replace(/(\d) (am|pm)/g, '$1\u00a0$2'); e.hidden = false; });
 </script>
-<script type="module" src="ring.js?v=5"></script>
+<script type="module" src="ring.js?v=6"></script>
 </body>
 </html>
