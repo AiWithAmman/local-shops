@@ -13,7 +13,7 @@ a{color:inherit;text-underline-offset:.3em}
 
 #veil{position:fixed;inset:60% 0 0;z-index:1;pointer-events:none;opacity:0;background:linear-gradient(transparent,currentColor 90px)}
 .head{position:fixed;inset:0 0 auto;z-index:3}
-.concept{padding:5px 10px;background:var(--deep);font-size:clamp(11px,3.05vw,13px);line-height:1.35;text-align:center}
+.concept{padding:6px 6px;background:var(--deep);font-size:clamp(11px,3.25vw,14px);line-height:1.35;text-align:center}
 header{display:flex;align-items:center;gap:30px;padding:13px var(--pad) 10px}
 .logo{margin-right:auto;font-size:23px;line-height:1.1;text-decoration:none;white-space:nowrap}
 nav,.tel{display:none}
@@ -32,9 +32,9 @@ h1{font-size:clamp(36px,10.6vw,50px);line-height:1.05}
 h2{font-size:clamp(38px,11vw,52px);line-height:1.04}
 .panel p{margin-top:10px;font-size:18px;text-wrap:pretty}
 .home .side p{margin:0 0 2px}
-.rate{display:inline-block;padding:6px 0;font-size:16px}
+.rate{display:inline-block;padding:8px 0;font-size:17px;text-wrap:balance}
 blockquote p{margin:0!important;font-size:clamp(36px,11.2vw,56px)!important;line-height:1.02}
-blockquote footer{margin:10px 0 4px;font-size:16px}
+blockquote footer{margin:12px 0 4px;font-size:18px;line-height:1.4;text-wrap:balance}
 .xmas,#open{color:var(--gold);font-weight:700}
 .panel #open{font-size:22px;line-height:1.25}
 .hours{display:grid;grid-template-columns:1fr auto;margin:12px 0 0;font-size:18px}
@@ -56,11 +56,11 @@ blockquote footer{margin:10px 0 4px;font-size:16px}
   header{padding-block:18px 14px}.logo{font-size:26px}
   nav{display:flex;gap:26px}nav a,.tel{font-size:17px;text-decoration:none}nav a:hover{text-decoration:underline}
   .tel{display:block;font-weight:700}
-  .panel,.home{inset:0 auto;top:50%;bottom:auto;translate:0 -50%;width:min(27vw,390px)}
+  .panel,.home{inset:0 auto;top:50%;bottom:auto;translate:0 -50%;width:min(27vw,440px)}
   .panel.left{left:var(--pad)}.panel.right{right:var(--pad)}
   .panel.home{left:var(--pad);right:var(--pad);width:auto;flex-direction:row;align-items:center}
-  .home h1{width:min(29vw,440px);font-size:clamp(40px,4.5vw,72px)}.home .side{width:min(22vw,300px)}
-  h2{font-size:clamp(40px,4.6vw,70px)}.panel p{margin-top:16px;font-size:19px}
+  .home h1{width:min(29vw,440px);font-size:clamp(40px,4.5vw,72px)}.home .side{width:min(23vw,380px)}.home .side p{text-wrap:balance}
+  h2{font-size:clamp(40px,4.6vw,70px)}.panel p,blockquote footer{margin-top:16px;font-size:clamp(19px,1.5vw,24px)}.rate{font-size:clamp(17px,1.3vw,20px)}.hours{font-size:clamp(18px,1.4vw,22px)}.panel #open{font-size:clamp(22px,1.75vw,28px)}
   blockquote p{font-size:clamp(42px,5vw,76px)!important}
   .calls{inset:auto auto 34px 50%;translate:-50%;padding:0}.btn{flex:none;min-width:170px}
   .btn:hover{background:var(--gold);border-color:var(--gold);color:var(--deep)}
