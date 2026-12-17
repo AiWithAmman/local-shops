@@ -1,4 +1,4 @@
-/* A gold band, a diamond ring, a cross and a bracelet that stay in the middle of the screen and turn as you scroll.
+/* A gold band and a diamond ring that stay in the middle of the screen and turn as you scroll.
    Everything is made here in code: no models, no photos. */
 import * as THREE from 'three';
 
@@ -156,52 +156,12 @@ void main(){
     for (let i = 0; i < 18; i++) { const side = i < 9 ? 1 : -1, a = side * (0.2 + (i % 9) * 0.098), r = 1.04; o.position.set(Math.sin(a) * r, 1.045 + Math.cos(a) * r, 0); o.rotation.set(0, (i % 9) * 0.3, 0); o.rotation.z = -a; o.scale.setScalar(0.05 - (i % 9) * 0.0008); o.updateMatrix(); small.setMatrixAt(i, o.matrix); }
   }
 
-  /* ---------- a cross on a chain, and an ID bracelet ---------- */
-  const pieces = new THREE.Group(), necklace = new THREE.Group(), bracelet = new THREE.Group(), TOP = 2.82; let stone; scene.add(pieces); pieces.add(necklace, bracelet); necklace.position.y = TOP;
-  const chainGold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.14, side: THREE.DoubleSide }), plateGold = chainGold.clone(), crossGold = chainGold.clone(); crossGold.roughness = 0.34; crossGold.envMapIntensity = 1.35;
-  {
-    const hang = new THREE.Group(); hang.position.y = -TOP; necklace.add(hang);
-    /* one oval link, repeated along a line */
-    const link = (long, wide, wire, around) => { const c = new THREE.Curve(); c.getPoint = (t, o = V(0, 0, 0)) => { const a = t * TAU, q = Math.cos(a), f = (long - wide) / 2; return o.set(Math.sign(q) * f * Math.min(1, Math.abs(q) * 3) + q * wide / 2, Math.sin(a) * wide / 2, 0); }; return new THREE.TubeGeometry(c, 22, wire, around, true); };
-    const string = (geo, n, at, parent) => { const m = new THREE.InstancedMesh(geo, chainGold, n), M4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const [p, x, y] = at(i), z = new THREE.Vector3().crossVectors(x, y); M4.makeBasis(x, y, z).setPosition(p); m.setMatrixAt(i, M4); } m.castShadow = true; m.frustumCulled = false; parent.add(m); };
-    const twist = (y, axis, a) => y.clone().applyAxisAngle(axis, a);
-
-    const half = [[0.03, 1.55], [0.3, 1.8], [0.58, 2.12], [0.74, 2.44], [0.55, 2.72]], loop = new THREE.CatmullRomCurve3([...half.map(q => V(q[0], q[1], 0)), V(0, TOP, 0), ...half.slice().reverse().map(q => V(-q[0], q[1], 0))]), L = 62;
-    string(link(0.098, 0.064, 0.0125, 6), L, i => { const t = (i + 0.5) / L, x = loop.getTangentAt(t).normalize(); return [loop.getPointAt(t), x, twist(new THREE.Vector3().crossVectors(V(0, 0, 1), x), x, i % 2 ? PI / 2 : 0)]; }, hang);
-
-    /* the cross: every arm has a ridge down the middle, so it flashes as it turns */
-    const a = 0.115, up = 0.36, side = 0.38, low = 0.8, e = 0.035, r = 0.1, pos = [], tri = (...q) => q.forEach(v => pos.push(...v)), quad = (p, q, u, v) => tri(p, q, u, p, u, v);
-    const arms = [[0, 1, up], [1, 0, side], [0, -1, low], [-1, 0, side]];
-    for (const f of [1, -1]) for (const [dx, dy, l] of arms) {
-      const P = (along, over, z) => [dx * along + dy * over, dy * along - dx * over, z * f], w = a + 0.02;
-      const c0 = P(0, 0, r), c1 = P(l - a, 0, r), iL = P(a, -a, e), iR = P(a, a, e), oL = P(l, -w, e), oR = P(l, w, e);
-      quad(iL, oL, c1, c0); quad(c0, c1, oR, iR); tri(oL, oR, c1);
-      if (f === 1) { const q = (along, over) => [P(along, over, e), P(along, over, -e)]; for (const [m, n] of [[q(a, -a), q(l, -w)], [q(l, -w), q(l, w)], [q(l, w), q(a, a)]]) quad(m[0], n[0], n[1], m[1]); }
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const cross = solid(geo, crossGold, hang); cross.position.y = 1.08; cross.rotation.x = -0.12;
-    stone = new THREE.Mesh(gemGeo, gemMat.clone()); stone.material.uniforms.wAmount.value = 0; stone.scale.setScalar(0.09); stone.rotation.x = PI / 2; stone.position.z = 0.1; cross.add(stone);
-    const seat = solid(new THREE.TorusGeometry(0.088, 0.014, 10, 32), chainGold, cross); seat.position.z = 0.1;
-    const bail = solid(new THREE.TorusGeometry(0.062, 0.02, 10, 28), chainGold, hang); bail.position.y = 1.5; bail.rotation.y = PI / 2; bail.scale.y = 1.35;
-
-    /* the bracelet: a heavy chain with a name plate in front */
-    const BR = 1.08, mid = 0.2, open = 0.62, n = 27;
-    string(link(0.33, 0.27, 0.042, 9), n, i => { const t = open + (TAU - 2 * open) * i / (n - 1), x = V(Math.cos(t), 0, -Math.sin(t)); return [V(Math.sin(t) * BR, mid, Math.cos(t) * BR), x, twist(V(0, 1, 0), x, 0.6)]; }, bracelet);
-    const plate = new THREE.BoxGeometry(1.26, 0.35, 0.06, 48, 8, 1), v = plate.attributes.position;
-    for (let i = 0; i < v.count; i++) { const x = v.getX(i), k = Math.max(0, Math.abs(x) - 0.5) / 0.13, y = v.getY(i) * (0.45 + 0.55 * Math.sqrt(Math.max(0, 1 - k * k))), t = x / BR, q = BR + v.getZ(i) + 0.012; v.setXYZ(i, Math.sin(t) * q, y + mid, Math.cos(t) * q); }
-    plate.computeVertexNormals();
-    const word = (back, ink) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024; c.height = 284; const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.draw = () => { x.fillStyle = back; x.fillRect(0, 0, 1024, 284); x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '168px Marcellus, Georgia, serif'; x.fillText('Cindy', 512, 150); t.needsUpdate = true; }; t.draw(); return t; };
-    plateGold.map = word('#fff', '#4a4a4a'); plateGold.map.colorSpace = THREE.SRGBColorSpace; plateGold.bumpMap = word('#fff', '#000'); plateGold.bumpScale = 4; plateGold.roughness = 0.2;
-    solid(plate, [chainGold, chainGold, chainGold, chainGold, plateGold, chainGold], bracelet);
-  }
-
   /* ---------- one view per section ---------- */
   /* y: height looked at. w, h: how much must fit. tip: how far the band leans. lift: how high the diamond ring floats */
   const views = [
     { y: 1.21, h: 3.05, w: 2.5, pitch: 0.27, lift: 0, tip: 0, rise: 0, bg: 0x0c4a3e },
     { y: 1.72, h: 4.0, w: 2.7, pitch: 0.16, lift: 1.0, tip: 0.62, rise: 0.35, bg: 0x0d3f4b },
     { y: 2.42, h: 1.15, w: 1.12, pitch: 0.6, lift: 0, tip: 0, rise: 0, bg: 0x07302a },
-    { y: 1.37, h: 3.2, w: 2.6, pitch: 0.24, lift: 0, tip: 0, rise: 0, bg: 0x0d3f4b },
     { y: 0.28, h: 1.5, w: 2.45, pitch: 0.2, lift: 5, tip: 0.1, rise: 0, bg: 0x0c4a3e },
     { y: 0.95, h: 3.1, w: 2.7, pitch: 0.92, lift: 0, tip: 0, rise: 0, bg: 0x0d3f4b },
     { y: 1.21, h: 3.05, w: 2.5, pitch: 0.3, lift: 0, tip: 0, rise: 0, bg: 0x0c4a3e }
@@ -230,7 +190,7 @@ void main(){
   const golds = { yellow: goldColor, white: 0xeeedea, rose: 0xf7bda6 }, aim = new THREE.Color(goldColor), picks = [...document.querySelectorAll('[data-gold]')];
   picks.forEach(b => b.addEventListener('click', () => { aim.set(golds[b.dataset.gold]); picks.forEach(o => o.setAttribute('aria-pressed', o === b)); wake(); }));
 
-  let y = scrollY, vel = 0, yaw = 0, speed = 0, held = null, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0, slow = 16, count = 0, sway = 0;
+  let y = scrollY, vel = 0, yaw = 0, speed = 0, held = null, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0, slow = 16, count = 0;
   canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (held === null) return; const dx = (e.clientX - held) / Math.min(W, 700) * 4; held = e.clientX; yaw += dx; speed = dx * 30; wake(); });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => held = null);
@@ -248,7 +208,7 @@ void main(){
     /* dull on the way into the repair section, then polished from the bottom up */
     const shine = clamp((y - tops[1] - innerHeight * 0.06) / (holds(1) * 0.8));
     worn.amount.value = s > 1 || shine >= 1 ? 0 : ease(clamp((s - 0.3) / 0.6)); worn.line.value = -0.4 + shine * 4.6; worn.glint.value = Math.min(1, shine * 8, (1 - shine) * 8) * 1.6;
-    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); for (const m of [bandGold, chainGold, plateGold, crossGold]) m.color.copy(metal.value);
+    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); bandGold.color.copy(metal.value);
 
     /* turn with the scroll */
     const at = part(y), turn = at + (y - tops[at]) / ((tops[at + 1] - tops[at]) || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
@@ -257,20 +217,12 @@ void main(){
     tip.rotation.x = now.tip; tip.rotation.z = now.tip * 0.45; tip.position.y = H / 2 + now.rise;
     soft.material.uniforms.k.value = 0.55 * (1 - clamp(now.tip * 1.1)); floor.material.opacity = 0.3 * (1 - clamp(now.tip)) * (1 - clamp(now.lift - 1));
 
-    /* the rings slide out to the left while the cross and bracelet slide in from the right */
-    const swap = clamp(1 - Math.abs(s - 3)), face = (turn - 3.14) * 2.6;
-    pieces.visible = swap > 0; all.visible = swap < 1;
-
     /* frame the rings in the space the words leave free */
     const seeH = now.room, seeW = wide ? 0.36 : 0.88, tan = Math.tan(12 * PI / 180) * 2, far = Math.max(now.h / seeH / tan, now.w / seeW / tan / (W / H2));
     camera.aspect = W / H2; camera.near = Math.max(0.5, far - 6); camera.far = far + 9;
     camera.position.set(0, now.y + Math.sin(now.pitch) * far, Math.cos(now.pitch) * far); camera.lookAt(0, now.y, 0);
     camera.setViewOffset(W, H2, 0, (0.5 - now.mid) * H2, W, H2);
-    const off = far * tan / 2 * (W / H2) + 1.7, slid = pieces.position.x; all.position.x = -swap * off; pieces.position.x = (1 - swap) * off; soft.position.x = swap < 0.5 ? all.position.x : pieces.position.x;
-    const still = Math.abs(1 - 2 * swap); soft.material.uniforms.k.value *= still; floor.material.opacity *= still;
-    if (!calm && dt > 0) { sway += (clamp((pieces.position.x - slid) / dt * 0.05, -0.4, 0.4) * (swap > 0 ? 1 : 0) - sway) * (1 - Math.exp(-dt * 5)); }
-    necklace.rotation.set(0, yaw + face + (calm ? 0 : Math.sin(T * 0.8) * 0.16), -sway); bracelet.rotation.y = yaw * 0.6 + face * 0.55;
-    scene.updateMatrixWorld(); camera.updateMatrixWorld(); for (const d of [gem, stone]) { const u = d.material.uniforms; inv.copy(d.matrixWorld).invert(); u.eye.value.copy(camera.position).applyMatrix4(inv); u.turn.value.setFromMatrix4(spinOnly.extractRotation(d.matrixWorld)); }
+    scene.updateMatrixWorld(); camera.updateMatrixWorld(); inv.copy(gem.matrixWorld).invert(); gemMat.uniforms.eye.value.copy(camera.position).applyMatrix4(inv); gemMat.uniforms.turn.value.setFromMatrix4(spinOnly.extractRotation(gem.matrixWorld));
 
     panels.forEach((p, n) => { const o = clamp(1.5 - Math.abs(s - n) * 4.2); p.style.opacity = o; p.style.transform = calm ? '' : 'translateY(' + clamp(n - s, -1, 1) * 46 + 'px)'; p.classList.toggle('on', o > 0.5); });
     ticks.forEach((e, n) => e.style.setProperty('--f', n === 0 ? 1 : clamp(s - n + 1)));
@@ -286,7 +238,7 @@ void main(){
   panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, stop(n)); }));
   document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: stop(sections.indexOf(document.querySelector(l.hash))), behavior: calm ? 'auto' : 'smooth' }); }));
 
-  size(); engrave(); document.fonts && document.fonts.load('40px Marcellus').then(() => { engrave(); plateGold.map.draw(); plateGold.bumpMap.draw(); size(); });
+  size(); engrave(); document.fonts && document.fonts.load('40px Marcellus').then(() => { engrave(); size(); });
   /* get the graphics card ready in the background, so the page never freezes */
   renderer.compileAsync(scene, camera).catch(() => {}).then(() => { ready = true; wake(); });
 }
