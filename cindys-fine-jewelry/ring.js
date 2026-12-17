@@ -1,8 +1,10 @@
-/* A gold band with a diamond ring standing inside it. Everything is made here in code: no models, no photos. */
+/* A gold band and a diamond ring that stay in the middle of the screen and turn as you scroll.
+   Everything is made here in code: no models, no photos. */
 import * as THREE from 'three';
 
-const canvas = document.getElementById('ring'), input = document.getElementById('name'), PI = Math.PI, TAU = PI * 2;
+const canvas = document.getElementById('ring'), PI = Math.PI, TAU = PI * 2;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const phone = innerWidth < 820;
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch (e) { document.body.classList.add('plain'); }
 if (renderer) start();
@@ -17,7 +19,7 @@ function start() {
   {
     const room = new THREE.Scene(); room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
       vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(vec3(.035,.075,.06),vec3(.42,.4,.36),smoothstep(-.25,.75,y)),1.);}' })));
+      fragmentShader: 'varying vec3 d;void main(){float y=normalize(d).y;gl_FragColor=vec4(mix(vec3(.06,.062,.045),vec3(.42,.4,.36),smoothstep(-.25,.75,y)),1.);}' })));
     lamps.forEach(([d, size, power]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power * 0.97, power * 0.92), side: THREE.DoubleSide })); m.position.copy(V(...d).setLength(6)); m.scale.set(12 * size, 9 * size, 1); m.lookAt(0, 0, 0); room.add(m); });
     /* white cards low in front, so the side of the band catches light too */
     [[-0.75, -0.3, 0.8, 4.6, 6, 2.1], [0.25, -0.3, 1, 2.2, 6, 1.1], [0.95, -0.25, 0.6, 1.5, 7, 4.5], [-1, -0.1, -0.1, 1, 7, 4]].forEach(([x, y, z, w, h, p]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p, p * 0.96, p * 0.9), side: THREE.DoubleSide })); m.position.copy(V(x, y, z).setLength(6.5)); m.lookAt(0, 0, 0); room.add(m); });
@@ -26,33 +28,33 @@ function start() {
   const key = new THREE.DirectionalLight(0xfff2dc, 1.1); key.position.set(2.2, 6, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.015;
   Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 1, far: 12 }); scene.add(key);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.3, color: 0x00140f })); floor.rotation.x = -PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const soft = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;void main(){float r=length(p),o=exp(-max(r-1.1,0.)*3.4)*smoothstep(2.4,1.5,r);gl_FragColor=vec4(0.,.05,.04,.55*(r>1.1?o:.8));}' }));
+  const soft = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', uniforms: { k: { value: 0.55 } }, fragmentShader: 'varying vec2 p;uniform float k;void main(){float r=length(p),o=exp(-max(r-1.1,0.)*3.4)*smoothstep(2.4,1.5,r);gl_FragColor=vec4(0.,.05,.04,k*(r>1.1?o:.8));}' }));
   soft.rotation.x = -PI / 2; soft.position.y = 0.002; scene.add(soft);
 
   const goldColor = 0xffc766, gold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.13, side: THREE.DoubleSide });
   const solid = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 
   /* ---------- the band, with the name cut into it ---------- */
-  const band = new THREE.Group(), H = 0.56, R = 1.12; all.add(band);
+  const tip = new THREE.Group(), band = new THREE.Group(), H = 0.56, R = 1.12; tip.position.y = H / 2; band.position.y = -H / 2; tip.add(band); all.add(tip);
   const pen = document.createElement('canvas'), cut = document.createElement('canvas'); pen.width = cut.width = innerWidth < 900 ? 2048 : 4096; pen.height = cut.height = pen.width / 4096 * 336;
   const g = pen.getContext('2d'), c2 = cut.getContext('2d'), deepTex = new THREE.CanvasTexture(pen), toneTex = new THREE.CanvasTexture(cut); toneTex.colorSpace = THREE.SRGBColorSpace;
-  deepTex.anisotropy = toneTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const engrave = text => {
-    const w = pen.width, h = pen.height, k = w / 4096;
+  deepTex.wrapS = toneTex.wrapS = THREE.RepeatWrapping; deepTex.anisotropy = toneTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const engrave = () => {
+    const w = pen.width, h = pen.height, k = w / 4096, text = "Cindy's Fine Jewelry";
     for (const [c, back, ink] of [[g, '#fff', '#000'], [c2, '#fff', '#7a4a12']]) {
-      c.fillStyle = back; c.fillRect(0, 0, w, h); c.fillStyle = c.strokeStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
-      let size = 178 * k; c.font = size + 'px Marcellus, Georgia, serif'; const wide = c.measureText(text).width; if (wide > 1500 * k) size *= 1500 * k / wide;
-      c.font = size + 'px Marcellus, Georgia, serif'; if (c === g) c.filter = 'blur(' + 3 * k + 'px)'; c.fillText(text, w / 2, h * 0.53); c.filter = 'none';
-      for (const y of [0.075, 0.925]) { c.lineWidth = 4 * k; if (c === g) continue; c.strokeStyle = '#a8752c'; c.beginPath(); c.moveTo(0, h * y); c.lineTo(w, h * y); c.stroke(); }
+      c.fillStyle = back; c.fillRect(0, 0, w, h); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 144 * k + 'px Marcellus, Georgia, serif';
+      /* soft edges come from the shadow of text drawn off to the side, which every browser supports */
+      for (const x of [0, w / 2, w]) { if (c === g) { c.shadowColor = ink; c.shadowBlur = 7 * k; c.shadowOffsetX = w * 2; c.fillText(text, x - w * 2, h * 0.53); c.shadowColor = 'transparent'; } else c.fillText(text, x, h * 0.53); }
+      if (c === c2) { c.fillStyle = '#a8752c'; c.fillRect(0, h * 0.07, w, 4 * k); c.fillRect(0, h * 0.92, w, 4 * k); }
     }
-    deepTex.needsUpdate = toneTex.needsUpdate = true; wake();
+    deepTex.needsUpdate = toneTex.needsUpdate = true;
   };
   const face = [], rest = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; face.push(new THREE.Vector2(R + 0.028 * (1 - Math.pow(2 * t - 1, 2)), 0.035 + (H - 0.07) * t)); }
   for (let i = 0; i <= 6; i++) { const a = i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, H - 0.035 + Math.sin(a) * 0.035)); }
   for (let i = 0; i <= 10; i++) { const t = i / 10; rest.push(new THREE.Vector2(1.025 - 0.02 * (1 - Math.pow(2 * t - 1, 2)), H - 0.02 - (H - 0.04) * t)); }
   for (let i = 0; i <= 6; i++) { const a = -PI / 2 + i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, 0.035 + Math.sin(a) * 0.035)); }
-  const bandGold = new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 6, side: THREE.DoubleSide });
+  const bandGold = new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 7, side: THREE.DoubleSide });
   solid(new THREE.LatheGeometry(face, 200, -PI, TAU), bandGold, band); solid(new THREE.LatheGeometry(rest, 200), gold, band);
 
   /* ---------- the diamond ring ---------- */
@@ -93,6 +95,7 @@ function start() {
     side: THREE.DoubleSide, uniforms: { P: { value: planes }, eye: { value: V(0, 0, 1) }, turn: { value: new THREE.Matrix3() } },
     vertexShader: 'varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `#define N ${planes.length}
+#define B ${phone ? 4 : 6}
 uniform vec4 P[N];uniform vec3 eye;uniform mat3 turn;varying vec3 p,n;
 float lamp(vec3 d,vec3 l,float a,float b){return smoothstep(a,b,dot(d,normalize(l)));}
 vec3 room(vec3 d){d=turn*d;
@@ -103,7 +106,7 @@ float fres(float c){float f=.1724;return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
 void main(){
  vec3 d=normalize(p-eye),m=n;if(dot(d,m)>0.)discard;
  float f=fres(-dot(d,m));vec3 col=f*room(reflect(d,m)),o=p,keep=vec3(1.-f);d=refract(d,m,1./2.42);
- for(int b=0;b<6;b++){
+ for(int b=0;b<B;b++){
   float t=1e3;vec3 q=m;
   for(int i=0;i<N;i++){float a=dot(P[i].xyz,d);if(a>1e-4){float s=(P[i].w-dot(P[i].xyz,o))/a;if(s<t&&s>-1e-3){t=s;q=P[i].xyz;}}}
   o+=d*max(t,0.);vec3 g=refract(d,-q,2.42);
@@ -118,31 +121,83 @@ void main(){
   });
   const gem = new THREE.Mesh(gemGeo, gemMat); gem.scale.setScalar(0.405); gem.position.y = 2.455; gem.castShadow = true; ring.add(gem);
 
-  /* ---------- size, drag, scroll ---------- */
+  /* small stones down each side of the ring */
+  {
+    const small = new THREE.InstancedMesh(gemGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.02 }), 18), o = new THREE.Object3D(); ring.add(small);
+    for (let i = 0; i < 18; i++) { const side = i < 9 ? 1 : -1, a = side * (0.2 + (i % 9) * 0.098), r = 1.04; o.position.set(Math.sin(a) * r, 1.045 + Math.cos(a) * r, 0); o.rotation.set(0, (i % 9) * 0.3, 0); o.rotation.z = -a; o.scale.setScalar(0.05 - (i % 9) * 0.0008); o.updateMatrix(); small.setMatrixAt(i, o.matrix); }
+  }
+
+  /* ---------- one view per section ---------- */
+  /* y: height looked at. w, h: how much must fit. tip: how far the band leans. lift: how high the diamond ring floats */
+  const views = [
+    { y: 1.21, h: 3.05, w: 2.5, pitch: 0.27, lift: 0, tip: 0, rise: 0, bg: 0x0c4a3e },
+    { y: 1.72, h: 4.0, w: 2.7, pitch: 0.16, lift: 1.0, tip: 0.62, rise: 0.35, bg: 0x0d3f4b },
+    { y: 2.42, h: 1.15, w: 1.12, pitch: 0.6, lift: 0, tip: 0, rise: 0, bg: 0x07302a },
+    { y: 0.28, h: 1.5, w: 2.45, pitch: 0.2, lift: 5, tip: 0.1, rise: 0, bg: 0x0c4a3e },
+    { y: 0.95, h: 3.1, w: 2.7, pitch: 0.92, lift: 0, tip: 0, rise: 0, bg: 0x0d3f4b },
+    { y: 1.21, h: 3.05, w: 2.5, pitch: 0.3, lift: 0, tip: 0, rise: 0, bg: 0x0c4a3e }
+  ].map((v, i) => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, veil: i === 2 ? 1 : 0 }));
+  const sections = [...document.querySelectorAll('section')], panels = sections.map(s => s.firstElementChild), bar = document.getElementById('bar'), veil = document.getElementById('veil'), now = { bg: new THREE.Color() };
+  const ticks = sections.map(() => bar.appendChild(document.createElement('i'))), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
+  let W = 0, H2 = 0, shown = 0, tops = [], ratio = Math.min(devicePixelRatio, 2);
   const size = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
-    camera.aspect = w / h; const far = Math.max(8.3, 7 / Math.min(1.1, camera.aspect)); camera.position.set(0, 1.2 + far * 0.27, far * 0.96); camera.lookAt(0, 1.13, 0); camera.updateProjectionMatrix(); wake();
+    const w = canvas.clientWidth, h = canvas.clientHeight; tops = sections.map(s => s.offsetTop); if (!w) return;
+    /* the free space between the header and each section's words, so the rings never sit on top of text */
+    const roof = document.querySelector('.head').offsetHeight, wide = w >= 820, calls = document.querySelector('.calls').offsetTop;
+    views.forEach((v, i) => {
+      const p = panels[i], top = i || wide ? roof : p.offsetTop + p.firstElementChild.offsetHeight, end = wide ? calls : i ? p.offsetTop : p.offsetTop + p.lastElementChild.offsetTop;
+      v.mid = (top + end) / 2 / h; v.room = Math.max(0.2, (end - top - (wide ? 50 : 40)) / h);
+    });
+    veil.style.top = (wide ? calls - 110 : panels[2].offsetTop - 70) + 'px';
+    W = w; H2 = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); wake();
   };
-  let yaw = calm ? 0.5 : -2.6, speed = 0, sway = 0, held = null, seen = true, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0;
-  canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); wake(); });
-  canvas.addEventListener('pointermove', e => { if (held === null) return; const dx = (e.clientX - held) / canvas.clientWidth * 4.5; held = e.clientX; yaw += dx; speed = dx * 30; sway += dx * 0.35; });
+  /* where we are: whole numbers are sections. Each view holds for a moment, then moves on to the next */
+  const place = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i + ease(clamp((clamp((y - tops[i]) / (tops[i + 1] - tops[i])) - 0.28) / 0.72)); };
+
+  let y = scrollY, vel = 0, yaw = 0, speed = 0, held = null, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0, slow = 16, count = 0;
+  canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (held === null) return; const dx = (e.clientX - held) / Math.min(W, 700) * 4; held = e.clientX; yaw += dx; speed = dx * 30; wake(); });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => held = null);
-  const inv = new THREE.Matrix4();
-  function frame(now) {
-    if (!seen || document.hidden) { running = false; return; }
-    const dt = Math.min((now - last) / 1000, 0.05); last = now; T += dt; intro = Math.min(1, intro + dt / 1.6);
-    if (held === null) { speed *= Math.exp(-dt * 2.5); if (!calm) yaw += (speed + 0.28 + 3.2 * Math.pow(1 - intro, 2)) * dt; else yaw += speed * dt; sway *= Math.exp(-dt * 2.2); }
-    ring.rotation.y = yaw + (calm ? 0 : scrollY * 0.0035); band.rotation.y = sway + (calm ? 0 : Math.sin(T * 0.5) * 0.16 + scrollY * 0.0012);
-    scene.updateMatrixWorld(); inv.copy(gem.matrixWorld).invert(); gemMat.uniforms.eye.value.copy(camera.position).applyMatrix4(inv); gemMat.uniforms.turn.value.setFromMatrix4(new THREE.Matrix4().extractRotation(gem.matrixWorld));
-    renderer.render(scene, camera); canvas.classList.add('on');
+
+  const inv = new THREE.Matrix4(), spinOnly = new THREE.Matrix4();
+  function frame(t) {
+    if (document.hidden) { running = false; return; }
+    const raw = t - last, dt = Math.min(raw / 1000, 0.05); last = t; T += dt; intro = Math.min(1, intro + dt / 1.8);
+    if (calm) y = scrollY; else for (let n = 0; n < 4; n++) { vel += ((scrollY - y) * 60 - vel * 15.5) * dt / 4; y += vel * dt / 4; }
+    if (held === null) { speed *= Math.exp(-dt * 2.2); yaw += speed * dt; }
+    const s = clamp(place(y), 0, views.length - 1), i = Math.min(Math.floor(s), views.length - 2), k = s - i, a = views[i], b = views[i + 1], wide = W >= 820;
+    for (const n of ['y', 'h', 'w', 'pitch', 'lift', 'tip', 'rise', 'mid', 'room', 'veil']) now[n] = a[n] + (b[n] - a[n]) * k;
+    const tone = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.background = veil.style.color = tone; veil.style.opacity = now.veil;
+
+    /* turn with the scroll */
+    const turn = y / (tops[1] || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
+    ring.rotation.y = yaw + 0.5 + turn * 3.3 + (calm ? 0 : T * 0.16) - open * 5; ring.position.y = now.lift + open * 0.8;
+    band.rotation.y = yaw * 0.6 - turn * PI + open * 2.4 + (calm ? 0 : Math.sin(T * 0.45) * 0.1);
+    tip.rotation.x = now.tip; tip.rotation.z = now.tip * 0.45; tip.position.y = H / 2 + now.rise;
+    soft.material.uniforms.k.value = 0.55 * (1 - clamp(now.tip * 1.1)); floor.material.opacity = 0.3 * (1 - clamp(now.tip)) * (1 - clamp(now.lift - 1));
+
+    /* frame the rings in the space the words leave free */
+    const seeH = now.room, seeW = wide ? 0.36 : 0.88, tan = Math.tan(12 * PI / 180) * 2, far = Math.max(now.h / seeH / tan, now.w / seeW / tan / (W / H2));
+    camera.aspect = W / H2; camera.near = Math.max(0.5, far - 6); camera.far = far + 9;
+    camera.position.set(0, now.y + Math.sin(now.pitch) * far, Math.cos(now.pitch) * far); camera.lookAt(0, now.y, 0);
+    camera.setViewOffset(W, H2, 0, (0.5 - now.mid) * H2, W, H2);
+    scene.updateMatrixWorld(); camera.updateMatrixWorld(); inv.copy(gem.matrixWorld).invert(); gemMat.uniforms.eye.value.copy(camera.position).applyMatrix4(inv); gemMat.uniforms.turn.value.setFromMatrix4(spinOnly.extractRotation(gem.matrixWorld));
+
+    panels.forEach((p, n) => { const o = clamp(1.5 - Math.abs(s - n) * 4.2); p.style.opacity = o; p.style.transform = calm ? '' : 'translateY(' + clamp(n - s, -1, 1) * 46 + 'px)'; p.classList.toggle('on', o > 0.5); });
+    ticks.forEach((e, n) => e.style.setProperty('--f', n === 0 ? 1 : clamp(s - n + 1)));
+    renderer.render(scene, camera); if (!shown++) canvas.classList.add('on');
+
+    /* a slower phone gets a slightly softer picture instead of a stutter */
+    if (raw < 200) { slow += (raw - slow) * 0.06; if (++count > 50 && slow > 23 && ratio > 1.1) { ratio = Math.max(1.1, ratio * 0.82); count = 0; slow = 16; size(); } }
     if (calm && Math.abs(speed) < 0.01 && held === null) { running = false; return; } requestAnimationFrame(frame);
   }
-  function wake() { if (ready && !running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-  new IntersectionObserver(e => { seen = e[0].isIntersecting; wake(); }).observe(canvas);
-  document.addEventListener('visibilitychange', wake); new ResizeObserver(size).observe(canvas);
+  function wake() { if (ready && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('load', size);
+  /* tabbing to a link brings its section into view */
+  panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, tops[n]); }));
+  document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: document.querySelector(l.hash).offsetTop, behavior: calm ? 'auto' : 'smooth' }); }));
 
-  const show = () => engrave(input.value.trim() || "Cindy's"); input.addEventListener('input', show); document.getElementById('try').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
-  size(); show(); document.fonts && document.fonts.load('40px Marcellus').then(show);
+  size(); engrave(); document.fonts && document.fonts.load('40px Marcellus').then(() => { engrave(); size(); });
   /* get the graphics card ready in the background, so the page never freezes */
   renderer.compileAsync(scene, camera).catch(() => {}).then(() => { ready = true; wake(); });
 }
