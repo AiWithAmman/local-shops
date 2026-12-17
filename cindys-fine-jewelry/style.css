@@ -68,4 +68,5 @@ blockquote footer{margin:10px 0 4px;font-size:16px}
   .calls{inset:auto auto 34px 50%;translate:-50%;padding:0}.btn{flex:none;min-width:170px}
   .btn:hover{background:var(--gold);border-color:var(--gold);color:var(--deep)}
 }
+@media(min-width:820px) and (max-width:980px){.tel{display:none}}
 @media(prefers-reduced-motion:reduce){.btn,#ring{transition:none}}
