@@ -123,7 +123,7 @@ void main(){
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false);
     camera.aspect = w / h; const far = Math.max(8.3, 7 / Math.min(1.1, camera.aspect)); camera.position.set(0, 1.2 + far * 0.27, far * 0.96); camera.lookAt(0, 1.13, 0); camera.updateProjectionMatrix(); wake();
   };
-  let yaw = calm ? 0.5 : -2.6, speed = 0, sway = 0, held = null, seen = true, running = false, last = 0, T = 0, intro = calm ? 1 : 0;
+  let yaw = calm ? 0.5 : -2.6, speed = 0, sway = 0, held = null, seen = true, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0;
   canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); wake(); });
   canvas.addEventListener('pointermove', e => { if (held === null) return; const dx = (e.clientX - held) / canvas.clientWidth * 4.5; held = e.clientX; yaw += dx; speed = dx * 30; sway += dx * 0.35; });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => held = null);
@@ -137,10 +137,12 @@ void main(){
     renderer.render(scene, camera); canvas.classList.add('on');
     if (calm && Math.abs(speed) < 0.01 && held === null) { running = false; return; } requestAnimationFrame(frame);
   }
-  function wake() { if (!running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
+  function wake() { if (ready && !running && seen) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   new IntersectionObserver(e => { seen = e[0].isIntersecting; wake(); }).observe(canvas);
   document.addEventListener('visibilitychange', wake); new ResizeObserver(size).observe(canvas);
 
   const show = () => engrave(input.value.trim() || "Cindy's"); input.addEventListener('input', show); document.getElementById('try').addEventListener('submit', e => { e.preventDefault(); input.blur(); });
   size(); show(); document.fonts && document.fonts.load('40px Marcellus').then(show);
+  /* get the graphics card ready in the background, so the page never freezes */
+  renderer.compileAsync(scene, camera).catch(() => {}).then(() => { ready = true; wake(); });
 }
