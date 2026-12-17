@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#0c4a3e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="ring.js?v=6">
+<link rel="modulepreload" href="ring.js?v=7">
 </head>
 <body>
 <canvas id="ring" role="img" aria-label="A diamond ring and an engraved gold band that turn as you scroll"></canvas>
@@ -49,8 +49,10 @@
     <a class="rate" href="https://search.google.com/local/reviews?placeid=ChIJi_Blo0QmTIYRcTb8GiExN7U" target="_blank" rel="noopener">Read all 46 reviews on Google</a>
   </div></section>
   <section id="visit"><div class="panel left">
-    <h2>Come by the shop</h2>
-    <p>1235 S Josey Ln, Suite&nbsp;652, Carrollton<br><b id="open"></b><br>Monday to Saturday, 10&nbsp;am&nbsp;to&nbsp;6&nbsp;pm<br><span class="xmas" hidden></span></p>
+    <h2>Visit us</h2>
+    <p id="open"></p>
+    <dl class="hours"><dt>Mon to Sat</dt><dd>10 am to 6 pm</dd><dt id="sun">Sunday</dt><dd id="sunday">Closed</dd><dt class="dec" hidden>Christmas Day</dt><dd class="dec" hidden>Closed</dd></dl>
+    <p class="where">1235 S Josey Ln, Suite&nbsp;652<br>Carrollton, TX 75006</p>
   </div></section>
 </main>
 <div class="calls"><a class="btn" href="tel:+19724186850">Call the shop</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Cindy%27s+Fine+Jewelry+1235+S+Josey+Ln+Carrollton+TX+75006" target="_blank" rel="noopener">Directions</a></div>
@@ -62,12 +64,14 @@ const day = n => { const d = new Date(Date.UTC(t.year, t.month - 1, t.day + n)),
 const today = day(0).hours, ask = "Call for New Year's Day hours"; let says;
 if (today === 'ask') says = ask;
 else if (today && t.hour < today[0]) says = 'Opens today at ' + clock(today[0]);
-else if (today && t.hour < today[1]) says = 'Open until ' + clock(today[1]);
+else if (today && t.hour < today[1]) says = 'Open now until ' + clock(today[1]);
 else { let n = 1; while (!day(n).hours) n++; const next = day(n); says = next.hours === 'ask' ? 'Closed now. ' + ask : 'Closed. Opens ' + (n === 1 ? 'tomorrow' : next.name) + ' at ' + clock(next.hours[0]); }
 document.getElementById('open').textContent = says;
 const xmas = t.year === 2026 && t.month === 12 && (t.day < 20 ? 'Open Sunday, Dec 20, 11 am to 3 pm' : t.day === 20 ? 'Open today, 11 am to 3 pm' : t.day < 24 ? 'Open Christmas Eve until 6 pm' : t.day === 24 ? 'Open today until 6 pm' : t.day === 25 && 'Closed today. Merry Christmas!');
+if (xmas && t.day <= 20) { document.getElementById('sun').textContent = 'Sunday, Dec 20'; document.getElementById('sunday').textContent = '11 am to 3 pm'; }
+if (xmas) document.querySelectorAll('.dec').forEach(e => e.hidden = false);
 if (xmas) document.querySelectorAll('.xmas').forEach(e => { e.textContent = xmas.replace(/(\d) (am|pm)/g, '$1\u00a0$2'); e.hidden = false; });
 </script>
-<script type="module" src="ring.js?v=6"></script>
+<script type="module" src="ring.js?v=7"></script>
 </body>
 </html>
