@@ -111,19 +111,43 @@ function start() {
 
   /* ---------- a dozen in a box ---------- */
   const box = new THREE.Group(), lid = new THREE.Group(), dozen = []; scene.add(box);
-  const BW = 6.1, BD = 4.65, BH = 1.02, sign = document.createElement('canvas'), signTex = new THREE.CanvasTexture(sign); sign.width = 1024; sign.height = 780; signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 8;
-  const label = () => { const x = sign.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 780); x.fillStyle = '#3a160e'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '330px "Bagel Fat One", sans-serif'; x.fillText('Pop', 512, 380); x.font = '218px "Bagel Fat One", sans-serif'; x.fillText('Donuts', 512, 610); signTex.needsUpdate = true; };
+  let wrap; const BW = 6.1, BD = 4.65, BH = 0.86, PINK = '#f4608f', DARK = '#e24a7c', CREAM = '#fff4e2';
+  const print = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return [t, c.getContext('2d'), w, h]; };
+  const top = print(1024, 784), under2 = print(1024, 784), side = print(1024, 148), checks = print(256, 256);
+  /* a little printed donut */
+  const ringlet = (x, px, py, r, color, bits) => { x.lineCap = 'round'; x.strokeStyle = color; x.lineWidth = r * 0.72; x.beginPath(); x.arc(px, py, r * 0.64, 0, TAU); x.stroke(); if (bits) { x.strokeStyle = bits; x.lineWidth = r * 0.085; for (let k = 0; k < 13; k++) { const a = k * 2.4 + 0.3, q = r * (0.48 + (k * 0.37 % 1) * 0.36), b = k * 1.7, X = px + Math.cos(a) * q, Y = py + Math.sin(a) * q, l = r * 0.065; x.beginPath(); x.moveTo(X - Math.cos(b) * l, Y - Math.sin(b) * l); x.lineTo(X + Math.cos(b) * l, Y + Math.sin(b) * l); x.stroke(); } } };
+  const label = () => {
+    for (const [t, x, w, h] of [top, under2]) {
+      const inside = t === under2[0], back = inside ? CREAM : PINK, ink = inside ? PINK : '#fff'; x.fillStyle = back; x.fillRect(0, 0, w, h);
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) { const X = c * 128 + (r % 2) * 64, Y = r * 128 + 8; if (Math.hypot((X - w / 2) / 435, (Y - h / 2) / 320) > 1) ringlet(x, X, Y, 30, inside ? '#fbdcc0' : DARK); }
+      x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = '300px "Bagel Fat One", sans-serif'; x.fillText('P', w / 2 - 208, 372); x.fillText('P', w / 2 + 208, 372); ringlet(x, w / 2, 268, 138, ink, back); x.font = '206px "Bagel Fat One", sans-serif'; x.fillText('Donuts', w / 2, 592); t.needsUpdate = true;
+    }
+    { const [t, x, w, h] = side; x.fillStyle = PINK; x.fillRect(0, 0, w, h); for (let c = 0; c < 9; c++) ringlet(x, c * 128, h / 2 + 4, 40, c % 2 ? '#fff' : DARK, c % 2 ? PINK : 0); t.needsUpdate = true; }
+    { const [t, x] = checks; x.fillStyle = '#fffdf8'; x.fillRect(0, 0, 256, 256); x.fillStyle = 'rgba(255,196,40,.42)'; x.fillRect(0, 0, 128, 256); x.fillRect(0, 0, 256, 128); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; }
+  };
   {
-    const card = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), inner = new THREE.MeshStandardMaterial({ color: 0xffd64f, roughness: 0.75 }), T = 0.05, wall = (w, h, d, x, y, z, p = box, m = card) => { const q = put(new THREE.BoxGeometry(w, h, d), m, p); q.position.set(x, y, z); return q; };
-    wall(BW, T, BD, 0, T / 2, 0, box, inner); for (const s of [-1, 1]) { wall(T, BH, BD, s * BW / 2, BH / 2, 0); wall(BW, BH, T, 0, BH / 2, s * BD / 2); }
-    lid.position.set(0, BH, -BD / 2); box.add(lid); const cap = wall(BW + 0.06, T, BD + 0.06, 0, T / 2, BD / 2, lid, [card, card, new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 }), inner, card, card]); cap.castShadow = true; wall(BW + 0.06, 0.42, T, 0, -0.18, BD + 0.03, lid);
-    const b = body(56, 22), c = coat(72, 14, 0.07), st = stripes(1.5, 110);
-    for (let i = 0; i < 12; i++) { const d = new THREE.Group(), kind = [0, 1, 2, 3, 2, 0, 1, 2, 1, 3, 0, 1][i]; put(b, kind === 2 ? glazed : crumb, d); if (kind !== 2) put(c, [pinkIce, chocIce, 0, blueIce][kind], d); if (kind === 0 || kind === 3) d.add(rods(54, 1.5, 3)); if (kind === 1) put(st, whiteIce, d); d.scale.setScalar(0.455); d.position.set((i % 4 - 1.5) * 1.48, 0.28, (Math.floor(i / 4) - 1) * 1.49); d.userData.spin = rnd() * TAU; box.add(d); dozen.push(d); }
+    const card = (map, color = 0xffffff) => new THREE.MeshPhysicalMaterial({ map, color, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.45 }), raw = new THREE.MeshStandardMaterial({ color: 0xfff1db, roughness: 0.85 }), pink = card(null, PINK), printed = card(side[0]), T = 0.07;
+    /* cardboard with softly rounded edges; faces are printed, edges are bare */
+    const board = (w, h, d, x, y, z, p, mats) => { const q = put(new THREE.BoxGeometry(w, h, d), mats, p); q.position.set(x, y, z); return q; };
+    board(BW, T, BD, 0, T / 2, 0, box, pink);
+    board(T, BH, BD, -BW / 2, BH / 2, 0, box, [raw, printed, raw, raw, raw, raw]); board(T, BH, BD, BW / 2, BH / 2, 0, box, [printed, raw, raw, raw, raw, raw]);
+    board(BW + T, BH, T, 0, BH / 2, BD / 2, box, [pink, pink, raw, raw, printed, raw]); board(BW + T, BH, T, 0, BH / 2, -BD / 2, box, [pink, pink, raw, raw, raw, printed]);
+    const LW = BW + 0.26, LD = BD + 0.2, F = 0.4; lid.position.set(0, BH + 0.02, -BD / 2 - 0.06); box.add(lid);
+    board(LW, T, LD, 0, T / 2, LD / 2, lid, [raw, raw, card(top[0]), card(under2[0]), raw, raw]);
+    board(LW, F, T, 0, T - F / 2, LD, lid, [raw, raw, raw, raw, pink, raw]); for (const q of [-1, 1]) board(T, F, LD, q * LW / 2, T - F / 2, LD / 2, lid, [q > 0 ? pink : raw, q > 0 ? raw : pink, raw, raw, raw, raw]);
+
+    /* checked paper, folded up against the sides and poking out over the edge */
+    const PX = BW / 2 - 0.09, PZ = BD / 2 - 0.09, up = 1.12, sheetOf = (a, m) => { const q = Math.abs(a) * (m + up), s = Math.sign(a), over = q - (m - 0.22); return over < 0 ? [a * (m + up), 0] : [s * (m - 0.22 + 0.22 * Math.sin(Math.min(over / 0.34, 1) * PI / 2)), over < 0.34 ? 0.22 * (1 - Math.cos(over / 0.34 * PI / 2)) : 0.22 + (over - 0.34)]; };
+    const paper = sheet(110, 90, (u, v) => { const a = sheetOf(u * 2 - 1, PX), b = sheetOf(v * 2 - 1, PZ), h = Math.max(a[1], b[1]), w = (noise(u * 16, v * 14, 16) - 0.5), rim = clamp((h - 0.55) * 2); return V(a[0] + w * 0.05 + Math.sign(a[0]) * rim * a[1] * 0.1, 0.13 + Math.min(h, 1.02 + w * 0.2 + 0.07 * Math.sin((u + v) * 60)) + w * 0.07 * (1 - rim), b[0] + w * 0.05 + Math.sign(b[0]) * rim * b[1] * 0.1); }, (u, v, p, c) => { const d = clamp((p.y - 0.05) / 0.9); c.setRGB(1, 1, 1).lerp(C(0xc79a68), 0.42 * (1 - d) * clamp(Math.max(Math.abs(p.x) / PX, Math.abs(p.z) / PZ) * 1.3 - 0.3)); });
+    const uv = paper.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 21, uv.getY(k) * 17); wrap = put(paper, new THREE.MeshStandardMaterial({ map: checks[0], vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), box);
+
+    const b = body(60, 24), c = coat(80, 16, 0.07), st = stripes(1.5, 110), maple = icing(0xc98544, { roughness: 0.3 });
+    for (let i = 0; i < 12; i++) { const d = new THREE.Group(), kind = [0, 1, 2, 3, 4, 0, 5, 1, 2, 3, 0, 4][i]; put(b, kind === 2 ? glazed : crumb, d); if (kind !== 2) put(c, [pinkIce, chocIce, 0, blueIce, whiteIce, maple][kind], d); if (kind === 0 || kind === 3 || kind === 4) d.add(rods(54, 1.5, 3)); if (kind === 1 || kind === 5) put(st, kind === 1 ? whiteIce : chocIce, d); d.scale.setScalar(0.465); d.position.set((i % 4 - 1.5) * 1.46, 0.34, (Math.floor(i / 4) - 1) * 1.47); d.userData.spin = rnd() * TAU; d.userData.lean = [(rnd() - 0.5) * 0.14, (rnd() - 0.5) * 0.14]; box.add(d); dozen.push(d); }
   }
 
   /* ---------- one view per section ---------- */
   /* y: height looked at. w, h: how much must fit. pitch: how far down the camera looks */
-  const views = [{ y: TOP, h: 3.16, w: 1, pitch: 0, bg: 0xffcb3d }, { y: 1.28, h: 2.95, w: 3.3, pitch: 0.3, bg: 0x86d9d3 }, { y: 0.78, h: 2.75, w: 3.4, pitch: 0.5, bg: 0xcdbbff }, { y: 0.74, h: 2.7, w: 3.4, pitch: 0.42, bg: 0xbfe06c }, { y: 1.25, h: 6.4, w: 6.9, pitch: 0.78, bg: 0xffa6c1 }, { y: 0.5, h: 4.6, w: 6.9, pitch: 0.82, bg: 0xffcb3d }].map(v => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, side: 0 }));
+  const views = [{ y: TOP, h: 3.16, w: 1, pitch: 0, bg: 0xffcb3d }, { y: 1.28, h: 2.95, w: 3.3, pitch: 0.3, bg: 0x86d9d3 }, { y: 0.78, h: 2.75, w: 3.4, pitch: 0.5, bg: 0xcdbbff }, { y: 0.74, h: 2.7, w: 3.4, pitch: 0.42, bg: 0xbfe06c }, { y: 2.6, h: 7.5, w: 6.9, pitch: 0.74, bg: 0xa9dcff }, { y: 0.5, h: 4.6, w: 6.9, pitch: 0.82, bg: 0xffcb3d }].map(v => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, side: 0 }));
   const sections = [...document.querySelectorAll('section')], panels = sections.map(s => s.firstElementChild), slot = document.getElementById('o'), now = { bg: new THREE.Color() };
   let W = 0, H = 0, shown = 0, tops = [], ratio = Math.min(devicePixelRatio, 2);
   const size = () => {
@@ -156,7 +180,7 @@ function start() {
     if (held === null) { speed *= Math.exp(-dt * 2.2); yaw += speed * dt; }
     const s = clamp(place(y), 0, views.length - 1), i = Math.min(Math.floor(s), views.length - 2), k = s - i, a = views[i], b = views[i + 1], wide = W >= 820, sway = calm ? 0 : 1;
     for (const n of ['y', 'h', 'w', 'pitch', 'mid', 'room', 'side']) now[n] = mix(a[n], b[n], k);
-    document.documentElement.style.background = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.setProperty('--logo', clamp(s * 3 - 1.2));
+    document.documentElement.style.background = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.setProperty('--logo', clamp(s * 3 - 1.2) * (wide ? 1 : clamp(Math.abs(s - 4) * 4 - 1)));
 
     /* frame things in the space the words leave free */
     const tan = Math.tan(12 * PI / 180) * 2, wideRoom = i ? (wide ? 0.39 : 0.9) : mix(9, wide ? 0.39 : 0.9, k), far = Math.max(now.h / now.room / tan, now.w / wideRoom / tan / (W / H)), off = far * tan / 2 * (W / H) * (1 + 2 * Math.abs(now.side)) + 3.4;
@@ -174,8 +198,8 @@ function start() {
     const sx = slide(stack, 0, 1); stack.rotation.z = -sx * 0.12; slide(cronut, 2); slide(kol, 3); slide(box, 4, 5);
     cronut.position.y = 0.6; cronut.rotation.y = yaw + turn * 2.2 + drift; kol.rotation.y = yaw + (turn - 3.15) * 1.5 + 0.35 + Math.sin(T * 0.5) * 0.1 * sway;
     const burn = within(y, 2); torch.value = s < 1.5 ? 0 : s > 2 ? 1 : burn; hot.value = burn > 0 && burn < 1 ? Math.min(1, burn * 10, (1 - burn) * 8) : 0; { const q = torch.value * 1.16 * TAU - 0.3 + cronut.rotation.y; lamp.position.set(cronut.position.x + Math.sin(q) * 1.1, 1.55, Math.cos(q) * 1.1); lamp.intensity = hot.value * 5; }
-    const fill = s > 4 ? 1 : s < 3.5 ? 0 : within(y, 4); dozen.forEach((d, n) => { const q = clamp((fill * 15.2 - n) / 3.2); d.visible = q > 0; d.position.y = 0.28 + (1 - land(q)) * 6.5; d.rotation.set((1 - land(q)) * 1.4, d.userData.spin, 0); });
-    const shut = ease(clamp((s - 4) * 1.15)); lid.rotation.x = -(1 - shut) * 2.2; box.rotation.y = yaw * 0.6 + mix(-0.3, 0.22, clamp(turn - 4)) + Math.sin(T * 0.5) * 0.04 * sway;
+    const fill = s > 4 ? 1 : s < 3.5 ? 0 : within(y, 4); dozen.forEach((d, n) => { const q = clamp((fill * 15.2 - n) / 3.2); d.visible = q > 0; d.position.y = 0.34 + (1 - land(q)) * 6.5; d.rotation.set((1 - land(q)) * 1.4 + d.userData.lean[0], d.userData.spin, d.userData.lean[1]); });
+    const shut = ease(clamp((s - 4) * 1.15)); lid.rotation.x = -(1 - shut) * 1.62; wrap.scale.y = 1 - 0.3 * shut; box.rotation.y = yaw * 0.6 + mix(-0.3, 0.22, clamp(turn - 4)) + Math.sin(T * 0.5) * 0.04 * sway;
     floor.material.opacity = 0.2 * clamp(fall * 2 - 1);
 
     panels.forEach((p, n) => { const o = clamp(1.5 - Math.abs(s - n) * 4.2); p.style.opacity = o; p.style.transform = calm || !n ? '' : 'translateY(' + clamp(n - s, -1, 1) * 46 + 'px)'; p.classList.toggle('on', o > 0.5); });
