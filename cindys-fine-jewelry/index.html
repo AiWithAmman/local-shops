@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#0c4a3e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="ring.js?v=8">
+<link rel="modulepreload" href="ring.js?v=9">
 </head>
 <body>
 <canvas id="ring" role="img" aria-label="A diamond ring and an engraved gold band that turn as you scroll"></canvas>
@@ -72,6 +72,6 @@ if (xmas && t.day <= 20) { document.getElementById('sun').textContent = 'Sunday,
 if (xmas) document.querySelectorAll('.dec').forEach(e => e.hidden = false);
 if (xmas) document.querySelectorAll('.xmas').forEach(e => { e.textContent = xmas.replace(/Dec \d+|\d+ am to \d+ pm|\d+ pm/g, m => m.replace(/ /g, '\u00a0')); e.hidden = false; });
 </script>
-<script type="module" src="ring.js?v=8"></script>
+<script type="module" src="ring.js?v=9"></script>
 </body>
 </html>
