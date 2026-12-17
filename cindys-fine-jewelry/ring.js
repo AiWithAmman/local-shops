@@ -32,6 +32,33 @@ function start() {
   soft.rotation.x = -PI / 2; soft.position.y = 0.002; scene.add(soft);
 
   const goldColor = 0xffc766, gold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.13, side: THREE.DoubleSide });
+
+  /* ---------- wear: scratched and dull above a line, polished below it. The line climbs as you scroll ---------- */
+  const worn = { amount: { value: 0 }, line: { value: -1 }, glint: { value: 0 }, marks: { value: null } }, metal = { value: new THREE.Color(goldColor) };
+  {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 512; x.fillStyle = '#777'; x.fillRect(0, 0, 512, 512);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 420; i++) { const a = rnd() * TAU, l = 20 + rnd() * 150, px = rnd() * 512, py = rnd() * 512, v = rnd() > 0.45 ? 255 : 0; x.strokeStyle = 'rgba(' + [v, v, v, 0.15 + rnd() * 0.6] + ')'; x.lineWidth = 0.9 + rnd() * 1.8;
+      for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); } }
+    const t = worn.marks.value = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  }
+  const wears = m => { m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { wAmount: worn.amount, wLine: worn.line, wGlint: worn.glint, wMarks: worn.marks });
+    sh.vertexShader = 'varying vec3 wP,wN;varying float wY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wq=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+      wq=instanceMatrix*wq;
+      #endif
+      wP=wq.xyz;wN=objectNormal;wY=(modelMatrix*wq).y;`);
+    sh.fragmentShader = 'uniform float wAmount,wLine,wGlint;uniform sampler2D wMarks;varying vec3 wP,wN;varying float wY;\n' + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float wear=wAmount*smoothstep(wLine-.1,wLine+.1,wY),mark=.5;
+      if(wear>.003){vec3 k=abs(normalize(wN));k/=k.x+k.y+k.z;mark=texture2D(wMarks,wP.xy*.8).r*k.z+texture2D(wMarks,wP.zy*.8).r*k.x+texture2D(wMarks,wP.xz*.8).r*k.y;
+       roughnessFactor=mix(roughnessFactor,clamp(.58-(mark-.47)*.9,.25,.9),wear);diffuseColor.rgb*=mix(vec3(1.),vec3(.36,.4,.56)*clamp(1.+(mark-.47)*3.2,.35,2.1),wear);}`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(wear>.003)normal=normalize(normal+vec3(mark-.47,.47-mark,0.)*.5*wear);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuse*wGlint*exp(-pow((wY-wLine)/.06,2.));');
+  }; return m; };
+  wears(gold);
   const solid = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 
   /* ---------- the band, with the name cut into it ---------- */
@@ -41,11 +68,11 @@ function start() {
   deepTex.wrapS = toneTex.wrapS = THREE.RepeatWrapping; deepTex.anisotropy = toneTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const engrave = () => {
     const w = pen.width, h = pen.height, k = w / 4096, text = "Cindy's Fine Jewelry";
-    for (const [c, back, ink] of [[g, '#fff', '#000'], [c2, '#fff', '#7a4a12']]) {
+    for (const [c, back, ink] of [[g, '#fff', '#000'], [c2, '#fff', '#505050']]) {
       c.fillStyle = back; c.fillRect(0, 0, w, h); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 144 * k + 'px Marcellus, Georgia, serif';
       /* soft edges come from the shadow of text drawn off to the side, which every browser supports */
       for (const x of [0, w / 2, w]) { if (c === g) { c.shadowColor = ink; c.shadowBlur = 7 * k; c.shadowOffsetX = w * 2; c.fillText(text, x - w * 2, h * 0.53); c.shadowColor = 'transparent'; } else c.fillText(text, x, h * 0.53); }
-      if (c === c2) { c.fillStyle = '#a8752c'; c.fillRect(0, h * 0.07, w, 4 * k); c.fillRect(0, h * 0.92, w, 4 * k); }
+      if (c === c2) { c.fillStyle = '#858585'; c.fillRect(0, h * 0.07, w, 4 * k); c.fillRect(0, h * 0.92, w, 4 * k); }
     }
     deepTex.needsUpdate = toneTex.needsUpdate = true;
   };
@@ -54,7 +81,7 @@ function start() {
   for (let i = 0; i <= 6; i++) { const a = i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, H - 0.035 + Math.sin(a) * 0.035)); }
   for (let i = 0; i <= 10; i++) { const t = i / 10; rest.push(new THREE.Vector2(1.025 - 0.02 * (1 - Math.pow(2 * t - 1, 2)), H - 0.02 - (H - 0.04) * t)); }
   for (let i = 0; i <= 6; i++) { const a = -PI / 2 + i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, 0.035 + Math.sin(a) * 0.035)); }
-  const bandGold = new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 7, side: THREE.DoubleSide });
+  const bandGold = wears(new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 7, side: THREE.DoubleSide }));
   solid(new THREE.LatheGeometry(face, 200, -PI, TAU), bandGold, band); solid(new THREE.LatheGeometry(rest, 200), gold, band);
 
   /* ---------- the diamond ring ---------- */
@@ -92,16 +119,16 @@ function start() {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return geo;
   })();
   const gemMat = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { P: { value: planes }, eye: { value: V(0, 0, 1) }, turn: { value: new THREE.Matrix3() } },
-    vertexShader: 'varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    side: THREE.DoubleSide, uniforms: { P: { value: planes }, eye: { value: V(0, 0, 1) }, turn: { value: new THREE.Matrix3() }, metal, wAmount: worn.amount, wLine: worn.line },
+    vertexShader: 'varying vec3 p,n;varying float wY;void main(){p=position;n=normal;wY=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `#define N ${planes.length}
 #define B ${phone ? 4 : 6}
-uniform vec4 P[N];uniform vec3 eye;uniform mat3 turn;varying vec3 p,n;
+uniform vec4 P[N];uniform vec3 eye;uniform mat3 turn;uniform vec3 metal;uniform float wAmount,wLine;varying vec3 p,n;varying float wY;
 float lamp(vec3 d,vec3 l,float a,float b){return smoothstep(a,b,dot(d,normalize(l)));}
 vec3 room(vec3 d){d=turn*d;
  vec3 c=mix(vec3(.02,.03,.035),vec3(.95,1.,1.08),smoothstep(.1,.85,d.y));
  c+=vec3(1.,.98,.95)*(5.*lamp(d,vec3(.2,1.,.35),.955,.975)+7.*lamp(d,vec3(-1.,.55,.5),.972,.985)+8.*lamp(d,vec3(1.,.35,.65),.985,.993)+6.*lamp(d,vec3(.75,.8,-.6),.975,.986)+9.*lamp(d,vec3(-.5,.25,1.),.993,.997)+6.*lamp(d,vec3(-.6,.7,-.8),.98,.99)+14.*lamp(d,vec3(.35,.5,1.),.995,.998));
- c=mix(c,vec3(.5,.3,.09)*(.35+.65*abs(d.x)),smoothstep(-.3,-.75,d.y));return c*1.35;}
+ c=mix(c,metal*.5*(.35+.65*abs(d.x)),smoothstep(-.3,-.75,d.y));return c*1.35;}
 float fres(float c){float f=.1724;return f+(1.-f)*pow(1.-clamp(c,0.,1.),5.);}
 void main(){
  vec3 d=normalize(p-eye),m=n;if(dot(d,m)>0.)discard;
@@ -114,7 +141,9 @@ void main(){
    col+=keep*(1.-k)*vec3(room(r).r,room(g).g,room(v).b);keep*=k;}
   d=reflect(d,q);
  }
- col+=keep*room(d)*.5;gl_FragColor=vec4(col,1.);
+ col+=keep*room(d)*.5;
+ float wear=wAmount*smoothstep(wLine-.1,wLine+.1,wY);col=mix(col,vec3(.16,.16,.14)+min(dot(col,vec3(.3,.6,.1)),1.)*vec3(.3,.29,.25),wear*.85);
+ gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
@@ -123,7 +152,7 @@ void main(){
 
   /* small stones down each side of the ring */
   {
-    const small = new THREE.InstancedMesh(gemGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.02 }), 18), o = new THREE.Object3D(); ring.add(small);
+    const small = new THREE.InstancedMesh(gemGeo, wears(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.02 })), 18), o = new THREE.Object3D(); ring.add(small);
     for (let i = 0; i < 18; i++) { const side = i < 9 ? 1 : -1, a = side * (0.2 + (i % 9) * 0.098), r = 1.04; o.position.set(Math.sin(a) * r, 1.045 + Math.cos(a) * r, 0); o.rotation.set(0, (i % 9) * 0.3, 0); o.rotation.z = -a; o.scale.setScalar(0.05 - (i % 9) * 0.0008); o.updateMatrix(); small.setMatrixAt(i, o.matrix); }
   }
 
@@ -151,8 +180,15 @@ void main(){
     veil.style.top = (wide ? calls - 110 : panels[2].offsetTop - 70) + 'px';
     W = w; H2 = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); wake();
   };
-  /* where we are: whole numbers are sections. Each view holds for a moment, then moves on to the next */
-  const place = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i + ease(clamp((clamp((y - tops[i]) / (tops[i + 1] - tops[i])) - 0.28) / 0.72)); };
+  /* where we are: whole numbers are sections. Each view holds for a moment, then moves on to the next. A taller section holds longer */
+  const MOVE = 0.83, part = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i; }, holds = i => tops[i + 1] - tops[i] - innerHeight * MOVE;
+  const place = y => { const i = part(y); return i + ease(clamp((y - tops[i] - holds(i)) / (innerHeight * MOVE))); };
+  /* the repair link stops where the polishing is done */
+  const stop = n => tops[n] + (n === 1 ? holds(1) * 0.92 : 0);
+
+  /* ---------- yellow, white or rose gold ---------- */
+  const golds = { yellow: goldColor, white: 0xeeedea, rose: 0xf7bda6 }, aim = new THREE.Color(goldColor), picks = [...document.querySelectorAll('[data-gold]')];
+  picks.forEach(b => b.addEventListener('click', () => { aim.set(golds[b.dataset.gold]); picks.forEach(o => o.setAttribute('aria-pressed', o === b)); wake(); }));
 
   let y = scrollY, vel = 0, yaw = 0, speed = 0, held = null, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0, slow = 16, count = 0;
   canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); });
@@ -169,8 +205,13 @@ void main(){
     for (const n of ['y', 'h', 'w', 'pitch', 'lift', 'tip', 'rise', 'mid', 'room', 'veil']) now[n] = a[n] + (b[n] - a[n]) * k;
     const tone = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.background = veil.style.color = tone; veil.style.opacity = now.veil;
 
+    /* dull on the way into the repair section, then polished from the bottom up */
+    const shine = clamp((y - tops[1] - innerHeight * 0.06) / (holds(1) * 0.8));
+    worn.amount.value = s > 1 || shine >= 1 ? 0 : ease(clamp((s - 0.3) / 0.6)); worn.line.value = -0.4 + shine * 4.6; worn.glint.value = Math.min(1, shine * 8, (1 - shine) * 8) * 1.6;
+    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); bandGold.color.copy(metal.value);
+
     /* turn with the scroll */
-    const turn = y / (tops[1] || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
+    const at = part(y), turn = at + (y - tops[at]) / ((tops[at + 1] - tops[at]) || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
     ring.rotation.y = yaw + 0.5 + turn * 3.3 + (calm ? 0 : T * 0.16) - open * 5; ring.position.y = now.lift + open * 0.8;
     band.rotation.y = yaw * 0.6 - turn * PI + open * 2.4 + (calm ? 0 : Math.sin(T * 0.45) * 0.1);
     tip.rotation.x = now.tip; tip.rotation.z = now.tip * 0.45; tip.position.y = H / 2 + now.rise;
@@ -194,8 +235,8 @@ void main(){
   function wake() { if (ready && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
   document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('load', size);
   /* tabbing to a link brings its section into view */
-  panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, tops[n]); }));
-  document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: document.querySelector(l.hash).offsetTop, behavior: calm ? 'auto' : 'smooth' }); }));
+  panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, stop(n)); }));
+  document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: stop(sections.indexOf(document.querySelector(l.hash))), behavior: calm ? 'auto' : 'smooth' }); }));
 
   size(); engrave(); document.fonts && document.fonts.load('40px Marcellus').then(() => { engrave(); size(); });
   /* get the graphics card ready in the background, so the page never freezes */
