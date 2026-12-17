@@ -158,7 +158,7 @@ void main(){
 
   /* ---------- a cross on a chain, and an ID bracelet ---------- */
   const pieces = new THREE.Group(), necklace = new THREE.Group(), bracelet = new THREE.Group(), TOP = 2.82; let stone; scene.add(pieces); pieces.add(necklace, bracelet); necklace.position.y = TOP;
-  const chainGold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.14, side: THREE.DoubleSide }), plateGold = chainGold.clone();
+  const chainGold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.14, side: THREE.DoubleSide }), plateGold = chainGold.clone(), crossGold = chainGold.clone(); crossGold.roughness = 0.34; crossGold.envMapIntensity = 1.35;
   {
     const hang = new THREE.Group(); hang.position.y = -TOP; necklace.add(hang);
     /* one oval link, repeated along a line */
@@ -179,7 +179,7 @@ void main(){
       if (f === 1) { const q = (along, over) => [P(along, over, e), P(along, over, -e)]; for (const [m, n] of [[q(a, -a), q(l, -w)], [q(l, -w), q(l, w)], [q(l, w), q(a, a)]]) quad(m[0], n[0], n[1], m[1]); }
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-    const cross = solid(geo, chainGold, hang); cross.position.y = 1.08;
+    const cross = solid(geo, crossGold, hang); cross.position.y = 1.08; cross.rotation.x = -0.12;
     stone = new THREE.Mesh(gemGeo, gemMat.clone()); stone.material.uniforms.wAmount.value = 0; stone.scale.setScalar(0.09); stone.rotation.x = PI / 2; stone.position.z = 0.1; cross.add(stone);
     const seat = solid(new THREE.TorusGeometry(0.088, 0.014, 10, 32), chainGold, cross); seat.position.z = 0.1;
     const bail = solid(new THREE.TorusGeometry(0.062, 0.02, 10, 28), chainGold, hang); bail.position.y = 1.5; bail.rotation.y = PI / 2; bail.scale.y = 1.35;
@@ -248,7 +248,7 @@ void main(){
     /* dull on the way into the repair section, then polished from the bottom up */
     const shine = clamp((y - tops[1] - innerHeight * 0.06) / (holds(1) * 0.8));
     worn.amount.value = s > 1 || shine >= 1 ? 0 : ease(clamp((s - 0.3) / 0.6)); worn.line.value = -0.4 + shine * 4.6; worn.glint.value = Math.min(1, shine * 8, (1 - shine) * 8) * 1.6;
-    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); for (const m of [bandGold, chainGold, plateGold]) m.color.copy(metal.value);
+    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); for (const m of [bandGold, chainGold, plateGold, crossGold]) m.color.copy(metal.value);
 
     /* turn with the scroll */
     const at = part(y), turn = at + (y - tops[at]) / ((tops[at + 1] - tops[at]) || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
