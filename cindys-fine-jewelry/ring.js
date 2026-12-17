@@ -34,31 +34,42 @@ function start() {
   const goldColor = 0xffc766, gold = new THREE.MeshStandardMaterial({ color: goldColor, metalness: 1, roughness: 0.13, side: THREE.DoubleSide });
 
   /* ---------- wear: scratched and dull above a line, polished below it. The line climbs as you scroll ---------- */
-  const worn = { amount: { value: 0 }, line: { value: -1 }, glint: { value: 0 }, marks: { value: null } }, metal = { value: new THREE.Color(goldColor) };
+  const worn = { amount: { value: 0 }, line: { value: -1 }, glint: { value: 0 }, marks: { value: null }, lines: { value: null } }, metal = { value: new THREE.Color(goldColor) };
   {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 512; x.fillStyle = '#777'; x.fillRect(0, 0, 512, 512);
     let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (let i = 0; i < 420; i++) { const a = rnd() * TAU, l = 20 + rnd() * 150, px = rnd() * 512, py = rnd() * 512, v = rnd() > 0.45 ? 255 : 0; x.strokeStyle = 'rgba(' + [v, v, v, 0.15 + rnd() * 0.6] + ')'; x.lineWidth = 0.9 + rnd() * 1.8;
       for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { x.beginPath(); x.moveTo(px + ox, py + oy); x.lineTo(px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); } }
     const t = worn.marks.value = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    /* the brushed finish: long fine lines that all run the same way */
+    const c3 = document.createElement('canvas'), b = c3.getContext('2d'); c3.width = c3.height = 512; b.fillStyle = '#808080'; b.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1500; i++) { const l = 120 + rnd() * 380, px = rnd() * 512, py = rnd() * 512, v = rnd() > 0.5 ? 255 : 0; b.fillStyle = 'rgba(' + [v, v, v, 0.08 + rnd() * 0.3] + ')'; const tall = 1 + rnd() * rnd() * 3; b.fillRect(px, py, l, tall); b.fillRect(px - 512, py, l, tall); }
+    const u = worn.lines.value = new THREE.CanvasTexture(c3); u.wrapS = u.wrapT = THREE.RepeatWrapping; u.anisotropy = 8;
   }
-  const wears = m => { m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { wAmount: worn.amount, wLine: worn.line, wGlint: worn.glint, wMarks: worn.marks });
-    sh.vertexShader = 'varying vec3 wP,wN;varying float wY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  /* brush: how strong the brushed finish is. axis: the direction across the lines */
+  const wears = (m, brush = 0, axis = V(0, 1, 0)) => { m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { wAmount: worn.amount, wLine: worn.line, wGlint: worn.glint, wMarks: worn.marks, wLines: worn.lines, wBrush: { value: brush }, wAxis: { value: axis } });
+    sh.vertexShader = 'uniform vec3 wAxis;varying vec3 wP,wN,wA;varying float wY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       vec4 wq=vec4(transformed,1.);
       #ifdef USE_INSTANCING
       wq=instanceMatrix*wq;
       #endif
-      wP=wq.xyz;wN=objectNormal;wY=(modelMatrix*wq).y;`);
-    sh.fragmentShader = 'uniform float wAmount,wLine,wGlint;uniform sampler2D wMarks;varying vec3 wP,wN;varying float wY;\n' + sh.fragmentShader
+      wP=wq.xyz;wN=objectNormal;wA=normalize(normalMatrix*wAxis);wY=(modelMatrix*wq).y;`);
+    sh.fragmentShader = 'uniform float wAmount,wLine,wGlint,wBrush;uniform sampler2D wMarks,wLines;varying vec3 wP,wN,wA;varying float wY;\n' + sh.fragmentShader
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      float wear=wAmount*smoothstep(wLine-.1,wLine+.1,wY),mark=.5;
+      float wear=wAmount*smoothstep(wLine-.1,wLine+.1,wY),mark=.5,brush=wBrush*(1.-wear),line=.5;
+      #ifdef USE_MAP
+      brush*=smoothstep(.075,.095,vMapUv.y)*smoothstep(.925,.905,vMapUv.y);if(brush>.003)line=texture2D(wLines,vMapUv*vec2(4.,2.)).r;
+      #else
+      if(brush>.003)line=texture2D(wLines,vec2((wP.x+wP.y)*.3,wP.z*3.)).r;
+      #endif
+      roughnessFactor+=brush*(.25+(line-.5)*.35);diffuseColor.rgb*=1.+brush*(line-.5)*1.1;
       if(wear>.003){vec3 k=abs(normalize(wN));k/=k.x+k.y+k.z;mark=texture2D(wMarks,wP.xy*.8).r*k.z+texture2D(wMarks,wP.zy*.8).r*k.x+texture2D(wMarks,wP.xz*.8).r*k.y;
        roughnessFactor=mix(roughnessFactor,clamp(.58-(mark-.47)*.9,.25,.9),wear);diffuseColor.rgb*=mix(vec3(1.),vec3(.36,.4,.56)*clamp(1.+(mark-.47)*3.2,.35,2.1),wear);}`)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(wear>.003)normal=normalize(normal+vec3(mark-.47,.47-mark,0.)*.5*wear);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(wear>.003)normal=normalize(normal+vec3(mark-.47,.47-mark,0.)*.5*wear);\n if(brush>.003)normal=normalize(normal+wA*(line-.5)*brush*.5);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuse*wGlint*exp(-pow((wY-wLine)/.06,2.));');
   }; return m; };
-  wears(gold);
+  wears(gold, 0.3, V(0, 0, 1));
   const solid = (g, m, parent) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
 
   /* ---------- the band, with the name cut into it ---------- */
@@ -81,8 +92,8 @@ function start() {
   for (let i = 0; i <= 6; i++) { const a = i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, H - 0.035 + Math.sin(a) * 0.035)); }
   for (let i = 0; i <= 10; i++) { const t = i / 10; rest.push(new THREE.Vector2(1.025 - 0.02 * (1 - Math.pow(2 * t - 1, 2)), H - 0.02 - (H - 0.04) * t)); }
   for (let i = 0; i <= 6; i++) { const a = -PI / 2 + i / 6 * PI / 2; rest.push(new THREE.Vector2(R - 0.035 + Math.cos(a) * 0.035, 0.035 + Math.sin(a) * 0.035)); }
-  const bandGold = wears(new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 7, side: THREE.DoubleSide }));
-  solid(new THREE.LatheGeometry(face, 200, -PI, TAU), bandGold, band); solid(new THREE.LatheGeometry(rest, 200), gold, band);
+  const bandGold = wears(new THREE.MeshStandardMaterial({ color: goldColor, map: toneTex, metalness: 1, roughness: 0.17, bumpMap: deepTex, bumpScale: 7, side: THREE.DoubleSide }), 1), edgeGold = wears(gold.clone());
+  solid(new THREE.LatheGeometry(face, 200, -PI, TAU), bandGold, band); solid(new THREE.LatheGeometry(rest, 200), edgeGold, band);
 
   /* ---------- the diamond ring ---------- */
   const ring = new THREE.Group(); all.add(ring);
@@ -186,10 +197,6 @@ void main(){
   /* the repair link stops where the polishing is done */
   const stop = n => tops[n] + (n === 1 ? holds(1) * 0.92 : 0);
 
-  /* ---------- yellow, white or rose gold ---------- */
-  const golds = { yellow: goldColor, white: 0xeeedea, rose: 0xf7bda6 }, aim = new THREE.Color(goldColor), picks = [...document.querySelectorAll('[data-gold]')];
-  picks.forEach(b => b.addEventListener('click', () => { aim.set(golds[b.dataset.gold]); picks.forEach(o => o.setAttribute('aria-pressed', o === b)); wake(); }));
-
   let y = scrollY, vel = 0, yaw = 0, speed = 0, held = null, running = false, ready = false, last = 0, T = 0, intro = calm ? 1 : 0, slow = 16, count = 0;
   canvas.addEventListener('pointerdown', e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (held === null) return; const dx = (e.clientX - held) / Math.min(W, 700) * 4; held = e.clientX; yaw += dx; speed = dx * 30; wake(); });
@@ -208,7 +215,6 @@ void main(){
     /* dull on the way into the repair section, then polished from the bottom up */
     const shine = clamp((y - tops[1] - innerHeight * 0.06) / (holds(1) * 0.8));
     worn.amount.value = s > 1 || shine >= 1 ? 0 : ease(clamp((s - 0.3) / 0.6)); worn.line.value = -0.4 + shine * 4.6; worn.glint.value = Math.min(1, shine * 8, (1 - shine) * 8) * 1.6;
-    metal.value.lerp(aim, calm ? 1 : 1 - Math.exp(-dt * 7)); gold.color.copy(metal.value); bandGold.color.copy(metal.value);
 
     /* turn with the scroll */
     const at = part(y), turn = at + (y - tops[at]) / ((tops[at + 1] - tops[at]) || 1), open = calm ? 0 : Math.pow(1 - intro, 3);
