@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cindy's Fine Jewelry website concept</title>
+<meta name="description" content="Unofficial website concept for a family jewelry shop in Carrollton, Texas.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c4a3e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<p class="concept">Design concept by Syed Kazmi. This is not Cindy's Fine Jewelry's official website.</p>
+<header><div class="wrap">
+  <a class="logo" href="#top">Cindy's Fine Jewelry</a>
+  <nav aria-label="Main"><a href="#services">Services</a><a href="#reviews">Reviews</a><a href="#visit">Visit us</a></nav>
+  <a class="tel" href="tel:+19724186850">(972) 418-6850</a>
+</div></header>
+
+<main id="top">
+  <section class="hero"><div class="wrap">
+    <div class="say">
+      <h1>Made, fixed and engraved in Carrollton</h1>
+      <p>A family jewelry shop on Josey Lane.</p>
+      <div class="acts"><a class="btn" href="tel:+19724186850">Call the shop</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Cindy%27s+Fine+Jewelry+1235+S+Josey+Ln+Carrollton+TX+75006" target="_blank" rel="noopener">Get directions</a></div>
+      <a class="rate" href="#reviews">4.7 out of 5 from 46 Google reviews</a>
+    </div>
+    <div class="show">
+      <canvas id="ring" role="img" aria-label="A diamond ring standing inside a gold band. The band is engraved with the name typed below."></canvas>
+      <form id="try"><label for="name">See a name engraved</label><input id="name" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Type a name"></form>
+    </div>
+  </div></section>
+
+  <section class="services" id="services"><div class="wrap">
+    <h2>What we do</h2>
+    <dl>
+      <div><dt>Ring sizing</dt><dd>And a polish while you're here</dd></div>
+      <div><dt>Jewelry repair</dt><dd>Broken chains, loose stones, worn prongs</dd></div>
+      <div><dt>Custom rings</dt><dd>Engagement rings made for you</dd></div>
+      <div><dt>Engraving</dt><dd>Names, dates, a few words</dd></div>
+      <div><dt>Watches</dt><dd>Repairs, and Citizen watches in the case</dd></div>
+      <div><dt>Gold and silver</dt><dd>Rings, earrings, bracelets and chains</dd></div>
+    </dl>
+  </div></section>
+
+  <section class="reviews" id="reviews"><div class="wrap">
+    <blockquote class="lead"><p>“They look brand new again.”</p><footer>A customer, after Jose sized and polished their rings</footer></blockquote>
+    <div class="more">
+      <blockquote><p>“Awesome family owned small business that I have gone to for years.”</p><footer>Google review</footer></blockquote>
+      <blockquote><p>“My husband had my engagement ring made with the best!”</p><footer>Google review</footer></blockquote>
+    </div>
+    <a class="all" href="https://search.google.com/local/reviews?placeid=ChIJi_Blo0QmTIYRcTb8GiExN7U" target="_blank" rel="noopener">Read all 46 reviews on Google</a>
+  </div></section>
+
+  <section class="visit" id="visit"><div class="wrap">
+    <div>
+      <h2>Come by the shop</h2>
+      <p class="where">1235 S Josey Ln, Suite 652<br>Carrollton, TX 75006</p>
+      <p class="when"><b id="open"></b>Monday to Saturday, 10 am to 6 pm<br>Closed Sunday</p>
+      <div class="acts"><a class="btn gold" href="tel:+19724186850">(972) 418-6850</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Cindy%27s+Fine+Jewelry+1235+S+Josey+Ln+Carrollton+TX+75006" target="_blank" rel="noopener">Get directions</a></div>
+    </div>
+  </div></section>
+</main>
+<a class="callbar" href="tel:+19724186850">Call the shop</a>
+<script>
+/* open or closed right now, in Texas time */
+const t = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).forEach(p => t[p.type] = p.value);
+const h = +t.hour, sun = t.weekday === 'Sun', sat = t.weekday === 'Sat';
+document.getElementById('open').textContent = !sun && h >= 10 && h < 18 ? 'Open until 6 pm' : !sun && h < 10 ? 'Opens at 10 this morning' : sat ? 'Closed. Opens Monday at 10 am' : 'Closed. Opens tomorrow at 10 am';
+</script>
+<script type="module" src="ring.js"></script>
+</body>
+</html>
