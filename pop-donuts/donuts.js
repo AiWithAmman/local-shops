@@ -106,7 +106,7 @@ function start() {
     const ring = new THREE.Shape(); ring.absarc(0, 0, 0.19, 0, TAU); for (let i = 0; i < 3; i++) { const h = new THREE.Path(), t = i / 3 * TAU; h.absellipse(Math.cos(t) * 0.085, Math.sin(t) * 0.085, 0.052, 0.06, 0, TAU, true, t); ring.holes.push(h); }
     const flesh = new THREE.ExtrudeGeometry(ring, { depth: 0.05, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 20 }), rind = new THREE.CylinderGeometry(0.212, 0.212, 0.052, 32, 1, true); rind.rotateX(PI / 2); rind.translate(0, 0, 0.025);
     const lime = icing(0xb7d95a, { roughness: 0.4, clearcoat: 0.5 }), green = icing(0x2f7d1f, { side: THREE.DoubleSide });
-    for (const [x, y, z, rx, ry] of [[-0.85, 0.02, 1.2, -PI / 2, 0], [-0.4, 0.02, 1.42, -PI / 2, 0], [0.9, 0.02, 1.16, -PI / 2, 0], [-0.62, 0.1, 1.3, -1.25, 0.3], [1.5, 0.02, 0.2, -PI / 2, 0], [-1.6, 0.02, -0.1, -PI / 2, 0], [0.1, 1.64, 0.03, -1.45, 0.1], [0.45, 1.6, -0.15, -1.5, 0.3]]) { const j = new THREE.Group(); put(flesh, lime, j); put(rind, green, j); j.position.set(x, y, z); j.rotation.set(rx, ry, x * 3); kol.add(j); }
+    for (const [x, y, z, rx, ry] of [[-0.85, 0.02, 1.2, -PI / 2, 0], [-0.4, 0.02, 1.42, -PI / 2, 0], [0.9, 0.02, 1.16, -PI / 2, 0], [-0.62, 0.1, 1.3, -1.25, 0.3], [1.32, 0.02, 0.62, -PI / 2, 0], [-1.34, 0.02, 0.8, -PI / 2, 0], [0.1, 1.64, 0.03, -1.45, 0.1], [0.45, 1.6, -0.15, -1.5, 0.3]]) { const j = new THREE.Group(); put(flesh, lime, j); put(rind, green, j); j.position.set(x, y, z); j.rotation.set(rx, ry, x * 3); kol.add(j); }
   }
 
   /* ---------- a dozen in a box ---------- */
@@ -127,14 +127,14 @@ function start() {
   };
   {
     const card = (map, color = 0xffffff) => new THREE.MeshPhysicalMaterial({ map, color, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.45 }), raw = new THREE.MeshStandardMaterial({ color: 0xfff1db, roughness: 0.85 }), pink = card(null, PINK), printed = card(side[0]), T = 0.07;
-    /* cardboard with softly rounded edges; faces are printed, edges are bare */
+    /* cardboard: faces are printed, edges are bare */
     const board = (w, h, d, x, y, z, p, mats) => { const q = put(new THREE.BoxGeometry(w, h, d), mats, p); q.position.set(x, y, z); return q; };
     board(BW, T, BD, 0, T / 2, 0, box, pink);
     board(T, BH, BD, -BW / 2, BH / 2, 0, box, [raw, printed, raw, raw, raw, raw]); board(T, BH, BD, BW / 2, BH / 2, 0, box, [printed, raw, raw, raw, raw, raw]);
     board(BW + T, BH, T, 0, BH / 2, BD / 2, box, [pink, pink, raw, raw, printed, raw]); board(BW + T, BH, T, 0, BH / 2, -BD / 2, box, [pink, pink, raw, raw, raw, printed]);
     const LW = BW + 0.26, LD = BD + 0.2, F = 0.4; lid.position.set(0, BH + 0.02, -BD / 2 - 0.06); box.add(lid);
     board(LW, T, LD, 0, T / 2, LD / 2, lid, [raw, raw, card(top[0]), card(under2[0]), raw, raw]);
-    board(LW, F, T, 0, T - F / 2, LD, lid, [raw, raw, raw, raw, pink, raw]); for (const q of [-1, 1]) board(T, F, LD, q * LW / 2, T - F / 2, LD / 2, lid, [q > 0 ? pink : raw, q > 0 ? raw : pink, raw, raw, raw, raw]);
+    board(LW - 0.02, F, T, 0, T - 0.02 - F / 2, LD - T / 2 - 0.01, lid, [pink, pink, raw, raw, pink, raw]); for (const q of [-1, 1]) board(T, F, LD - T * 2, q * (LW / 2 - T / 2 - 0.01), T - 0.02 - F / 2, LD / 2, lid, [q > 0 ? pink : raw, q > 0 ? raw : pink, raw, raw, raw, raw]);
 
     /* checked paper, folded up against the sides and poking out over the edge */
     const PX = BW / 2 - 0.09, PZ = BD / 2 - 0.09, up = 1.12, sheetOf = (a, m) => { const q = Math.abs(a) * (m + up), s = Math.sign(a), over = q - (m - 0.22); return over < 0 ? [a * (m + up), 0] : [s * (m - 0.22 + 0.22 * Math.sin(Math.min(over / 0.34, 1) * PI / 2)), over < 0.34 ? 0.22 * (1 - Math.cos(over / 0.34 * PI / 2)) : 0.22 + (over - 0.34)]; };
@@ -147,23 +147,23 @@ function start() {
 
   /* ---------- one view per section ---------- */
   /* y: height looked at. w, h: how much must fit. pitch: how far down the camera looks */
-  const views = [{ y: TOP, h: 3.16, w: 1, pitch: 0, bg: 0xffcb3d }, { y: 1.28, h: 2.95, w: 3.3, pitch: 0.3, bg: 0x86d9d3 }, { y: 0.78, h: 2.75, w: 3.4, pitch: 0.5, bg: 0xcdbbff }, { y: 0.74, h: 2.7, w: 3.4, pitch: 0.42, bg: 0xbfe06c }, { y: 2.6, h: 7.5, w: 6.9, pitch: 0.74, bg: 0xa9dcff }, { y: 0.5, h: 4.6, w: 6.9, pitch: 0.82, bg: 0xffcb3d }].map(v => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, side: 0 }));
+  const views = [{ y: TOP, h: 3.16, w: 1, pitch: 0, bg: 0xffcb3d }, { y: 1.28, h: 2.95, w: 3.3, pitch: 0.3, bg: 0x86d9d3 }, { y: 0.78, h: 2.75, w: 3.4, pitch: 0.5, bg: 0xcdbbff }, { y: 0.74, h: 2.7, w: 3.05, pitch: 0.42, bg: 0xbfe06c }, { y: 2.6, h: 7.3, w: 6.9, pitch: 0.74, bg: 0xa9dcff }, { y: 0.5, h: 4.7, w: 7.5, pitch: 0.82, bg: 0xffcb3d }].map(v => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, goal: [0.5, 0.5], side: 0 }));
   const sections = [...document.querySelectorAll('section')], panels = sections.map(s => s.firstElementChild), slot = document.getElementById('o'), now = { bg: new THREE.Color() };
-  let W = 0, H = 0, shown = 0, tops = [], ratio = Math.min(devicePixelRatio, 2);
+  let W = 0, H = 0, shown = 0, VH = 1, tops = [], ratio = Math.min(devicePixelRatio, 2);
   const size = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; tops = sections.map(s => s.offsetTop);
-    const roof = document.querySelector('.head').offsetHeight, wide = w >= 820, calls = document.querySelector('.calls').offsetTop;
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; tops = sections.map(s => s.offsetTop); VH = sections[0].offsetHeight / 1.15;
+    const head = document.querySelector('.head').offsetHeight, bar = document.querySelector('.concept').offsetHeight + 10, fresh = calm || !shown || w !== W, wide = w >= 820, calls = document.querySelector('.calls').offsetTop;
     views.forEach((v, i) => {
-      if (!i) { const keep = panels[0].style.transform; panels[0].style.transform = 'none'; const o = slot.getBoundingClientRect(); panels[0].style.transform = keep; v.mid = (o.top + o.height / 2) / h; v.room = o.height / h; return; }
+      if (!i) { const keep = panels[0].style.transform; panels[0].style.transform = 'none'; const o = slot.getBoundingClientRect(); panels[0].style.transform = keep; v.goal = [(o.top + o.height / 2) / h, o.height / h]; v.mid = v.goal[0]; v.room = v.goal[1]; return; }
       /* on a wide screen things sit a little away from the words */
       v.side = wide ? (panels[i].classList.contains('left') ? 0.1 : -0.1) : 0;
-      const end = wide ? calls : panels[i].offsetTop; v.mid = (roof + end) / 2 / h; v.room = Math.max(0.2, (end - roof - (wide ? 40 : 26)) / h);
+      const roof = i === 4 && !wide ? bar : head, end = wide ? calls : panels[i].offsetTop; v.goal = [(roof + end) / 2 / h, Math.max(0.2, (end - roof - (wide ? 40 : 26)) / h)]; if (fresh) { v.mid = v.goal[0]; v.room = v.goal[1]; }
     });
-    W = w; H = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); wake();
+    if (w !== W || h !== H || renderer.getPixelRatio() !== ratio) { W = w; H = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); } wake();
   };
   /* where we are: whole numbers are sections. Each view holds for a moment, then moves on. A taller section holds longer */
-  const MOVE = 0.83, part = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i; }, holds = i => tops[i + 1] - tops[i] - innerHeight * MOVE;
-  const place = y => { const i = part(y); return i + ease(clamp((y - tops[i] - holds(i)) / (innerHeight * MOVE))); }, within = (y, i) => clamp((y - tops[i] - innerHeight * 0.02) / (holds(i) * 0.82));
+  const MOVE = 0.83, part = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i; }, holds = i => tops[i + 1] - tops[i] - VH * MOVE;
+  const place = y => { const i = part(y); return i + ease(clamp((y - tops[i] - holds(i)) / (VH * MOVE))); }, within = (y, i) => clamp((y - tops[i] - VH * 0.02) / (holds(i) * 0.82));
   /* links stop where the sugar is done and the box is full */
   const stop = n => tops[n] + (n === 2 || n === 4 ? holds(n) * 0.9 : 0);
 
@@ -179,6 +179,8 @@ function start() {
     if (calm) y = scrollY; else for (let n = 0; n < 4; n++) { vel += ((scrollY - y) * 60 - vel * 15.5) * dt / 4; y += vel * dt / 4; }
     if (held === null) { speed *= Math.exp(-dt * 2.2); yaw += speed * dt; }
     const s = clamp(place(y), 0, views.length - 1), i = Math.min(Math.floor(s), views.length - 2), k = s - i, a = views[i], b = views[i + 1], wide = W >= 820, sway = calm ? 0 : 1;
+    /* when the phone's browser bar hides, things glide to their new place */
+    for (const v of views) { const g = 1 - Math.exp(-dt * 9); v.mid += (v.goal[0] - v.mid) * g; v.room += (v.goal[1] - v.room) * g; }
     for (const n of ['y', 'h', 'w', 'pitch', 'mid', 'room', 'side']) now[n] = mix(a[n], b[n], k);
     document.documentElement.style.background = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.setProperty('--logo', clamp(s * 3 - 1.2) * (wide ? 1 : clamp(Math.abs(s - 4) * 4 - 1)));
 
@@ -210,7 +212,7 @@ function start() {
     if (calm && Math.abs(speed) < 0.01 && held === null) { running = false; return; } requestAnimationFrame(frame);
   }
   function wake() { if (ready && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-  document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('load', size);
+  document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('resize', size); addEventListener('load', size);
   /* tabbing to a link brings its section into view */
   panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, stop(n)); }));
   document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: stop(sections.indexOf(document.querySelector(l.hash))), behavior: calm ? 'auto' : 'smooth' }); }));
