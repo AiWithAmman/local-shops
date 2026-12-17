@@ -176,24 +176,24 @@ void main(){
     { y: 0.28, h: 1.5, w: 2.45, pitch: 0.2, lift: 5, tip: 0.1, rise: 0, bg: 0x0c4a3e },
     { y: 0.95, h: 3.1, w: 2.7, pitch: 0.92, lift: 0, tip: 0, rise: 0, bg: 0x0d3f4b },
     { y: 1.21, h: 3.05, w: 2.5, pitch: 0.3, lift: 0, tip: 0, rise: 0, bg: 0x0c4a3e }
-  ].map((v, i) => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, veil: i === 2 ? 1 : 0 }));
+  ].map((v, i) => Object.assign(v, { bg: new THREE.Color(v.bg), mid: 0.5, room: 0.5, goal: [0.5, 0.5], veil: i === 2 ? 1 : 0 }));
   const sections = [...document.querySelectorAll('section')], panels = sections.map(s => s.firstElementChild), bar = document.getElementById('bar'), veil = document.getElementById('veil'), now = { bg: new THREE.Color() };
   const ticks = sections.map(() => bar.appendChild(document.createElement('i'))), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t);
-  let W = 0, H2 = 0, shown = 0, tops = [], ratio = Math.min(devicePixelRatio, 2);
+  let W = 0, H2 = 0, shown = 0, VH = 1, tops = [], ratio = Math.min(devicePixelRatio, 2);
   const size = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight; tops = sections.map(s => s.offsetTop); if (!w) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight; if (!w) return; tops = sections.map(s => s.offsetTop); VH = sections[0].offsetHeight / 1.15;
     /* the free space between the header and each section's words, so the rings never sit on top of text */
-    const roof = document.querySelector('.head').offsetHeight, wide = w >= 820, calls = document.querySelector('.calls').offsetTop;
+    const fresh = calm || !shown || w !== W, roof = document.querySelector('.head').offsetHeight, wide = w >= 820, calls = document.querySelector('.calls').offsetTop;
     views.forEach((v, i) => {
       const p = panels[i], top = i || wide ? roof : p.offsetTop + p.firstElementChild.offsetHeight, end = wide ? calls : i ? p.offsetTop : p.offsetTop + p.lastElementChild.offsetTop;
-      v.mid = (top + end) / 2 / h; v.room = Math.max(0.2, (end - top - (wide ? 50 : 40)) / h);
+      v.goal = [(top + end) / 2 / h, Math.max(0.2, (end - top - (wide ? 50 : 40)) / h)]; if (fresh) { v.mid = v.goal[0]; v.room = v.goal[1]; }
     });
     veil.style.top = (wide ? calls - 110 : panels[2].offsetTop - 70) + 'px';
-    W = w; H2 = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); wake();
+    if (w !== W || h !== H2 || renderer.getPixelRatio() !== ratio) { W = w; H2 = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); } wake();
   };
   /* where we are: whole numbers are sections. Each view holds for a moment, then moves on to the next. A taller section holds longer */
-  const MOVE = 0.83, part = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i; }, holds = i => tops[i + 1] - tops[i] - innerHeight * MOVE;
-  const place = y => { const i = part(y); return i + ease(clamp((y - tops[i] - holds(i)) / (innerHeight * MOVE))); };
+  const MOVE = 0.83, part = y => { let i = 0; while (i < tops.length - 2 && y >= tops[i + 1]) i++; return i; }, holds = i => tops[i + 1] - tops[i] - VH * MOVE;
+  const place = y => { const i = part(y); return i + ease(clamp((y - tops[i] - holds(i)) / (VH * MOVE))); };
   /* the repair link stops where the polishing is done */
   const stop = n => tops[n] + (n === 1 ? holds(1) * 0.92 : 0);
 
@@ -209,11 +209,13 @@ void main(){
     if (calm) y = scrollY; else for (let n = 0; n < 4; n++) { vel += ((scrollY - y) * 60 - vel * 15.5) * dt / 4; y += vel * dt / 4; }
     if (held === null) { speed *= Math.exp(-dt * 2.2); yaw += speed * dt; }
     const s = clamp(place(y), 0, views.length - 1), i = Math.min(Math.floor(s), views.length - 2), k = s - i, a = views[i], b = views[i + 1], wide = W >= 820;
+    /* when the phone's browser bar hides, the rings glide to their new place */
+    for (const v of views) { const g = 1 - Math.exp(-dt * 9); v.mid += (v.goal[0] - v.mid) * g; v.room += (v.goal[1] - v.room) * g; }
     for (const n of ['y', 'h', 'w', 'pitch', 'lift', 'tip', 'rise', 'mid', 'room', 'veil']) now[n] = a[n] + (b[n] - a[n]) * k;
     const tone = '#' + now.bg.lerpColors(a.bg, b.bg, k).getHexString(); document.documentElement.style.background = veil.style.color = tone; veil.style.opacity = now.veil;
 
     /* dull on the way into the repair section, then polished from the bottom up */
-    const shine = clamp((y - tops[1] - innerHeight * 0.06) / (holds(1) * 0.8));
+    const shine = clamp((y - tops[1] - VH * 0.06) / (holds(1) * 0.8));
     worn.amount.value = s > 1 || shine >= 1 ? 0 : ease(clamp((s - 0.3) / 0.6)); worn.line.value = -0.4 + shine * 4.6; worn.glint.value = Math.min(1, shine * 8, (1 - shine) * 8) * 1.6;
 
     /* turn with the scroll */
@@ -239,7 +241,7 @@ void main(){
     if (calm && Math.abs(speed) < 0.01 && held === null) { running = false; return; } requestAnimationFrame(frame);
   }
   function wake() { if (ready && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
-  document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('load', size);
+  document.addEventListener('visibilitychange', wake); addEventListener('scroll', wake, { passive: true }); new ResizeObserver(size).observe(canvas); addEventListener('resize', size); addEventListener('load', size);
   /* tabbing to a link brings its section into view */
   panels.forEach((p, n) => p.addEventListener('focusin', () => { if (!p.classList.contains('on')) scrollTo(0, stop(n)); }));
   document.querySelectorAll('a[href^="#"]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); scrollTo({ top: stop(sections.indexOf(document.querySelector(l.hash))), behavior: calm ? 'auto' : 'smooth' }); }));
