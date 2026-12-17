@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pop Donuts website concept</title>
+<meta name="description" content="Unofficial website concept for a donut shop in Plano, Texas.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#3a160e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+<link rel="modulepreload" href="donuts.js?v=1">
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Donuts, a cronut, kolaches and a box of a dozen that move as you scroll"></canvas>
+<div class="head">
+  <p class="concept">Design concept by Syed Kazmi. Not the shop's official website.</p>
+  <header>
+    <a class="logo" href="#home">Pop Donuts</a>
+    <nav aria-label="Main"><a href="#donuts">Donuts</a><a href="#cronuts">Cronuts</a><a href="#kolaches">Kolaches</a><a href="#party">Big orders</a><a href="#visit">Visit us</a></nav>
+    <a class="tel" href="tel:+14692982285">(469) 298-2285</a>
+  </header>
+</div>
+
+<main>
+  <section id="home"><div class="panel home">
+    <h1 aria-label="Pop Donuts"><span class="pop" aria-hidden="true">P<i id="o"></i>P</span><span class="word" aria-hidden="true">Donuts</span></h1>
+    <div class="side"><p>Made fresh in Plano, from 5&nbsp;am every day.</p><a class="rate" href="https://search.google.com/local/reviews?placeid=ChIJ82Ir85IjTIYROivcg2UR1yQ" target="_blank" rel="noopener">4.8 out of 5 from 379 Google reviews</a></div>
+  </div></section>
+  <section id="donuts"><div class="panel left">
+    <h2>Donuts</h2>
+    <p>Glazed, chocolate, sprinkled, filled. Plus twists, cinnamon rolls and apple fritters.</p>
+  </div></section>
+  <section id="cronuts"><div class="panel right">
+    <h2>Cronuts</h2>
+    <p>Crème brûlée, mixed berries, Nutella and strawberry, or maple and bacon.</p>
+  </div></section>
+  <section id="kolaches"><div class="panel left">
+    <h2>Kolaches</h2>
+    <p>Regular or jalapeño, with halal beef too. Small, jumbo or wrapped in croissant.</p>
+  </div></section>
+  <section id="party"><div class="panel right">
+    <h2>Big orders</h2>
+    <p>A dozen for the office or a donut cake for a birthday. Call and tell us what you need.</p>
+    <blockquote>“I can’t thank them enough for making the party special.” <cite>Natalie W.</cite></blockquote>
+  </div></section>
+  <section id="visit"><div class="panel left">
+    <h2>Visit us</h2>
+    <p id="open"></p>
+    <p>Every day, 5&nbsp;am to 12:30&nbsp;pm</p>
+    <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Pop+Donuts+6205+Coit+Rd+Plano+TX+75024" target="_blank" rel="noopener">6205 Coit Rd, Suite&nbsp;348<br>Plano, TX 75024</a></p>
+  </div></section>
+</main>
+<div class="calls"><a class="btn" href="tel:+14692982285">Call to order</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Pop+Donuts+6205+Coit+Rd+Plano+TX+75024" target="_blank" rel="noopener">Directions</a></div>
+<script>
+/* open or closed right now, in Texas time */
+const t = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).forEach(p => t[p.type] = +p.value);
+const at = t.hour + t.minute / 60, date = t.month + '/' + t.day, off = ['12/25', '1/1'], eve = ['12/24', '12/31'];
+document.getElementById('open').textContent = off.includes(date) ? 'Call for holiday hours' : at < 5 ? 'Opens today at 5 am' : at < 12.5 ? 'Open now until 12:30 pm' : eve.includes(date) ? 'Closed now. Call for holiday hours' : 'Closed now. Opens tomorrow at 5 am';
+</script>
+<script type="module" src="donuts.js?v=1"></script>
+</body>
+</html>
