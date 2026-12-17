@@ -18,7 +18,7 @@ header{display:flex;align-items:center;gap:30px;padding:12px var(--pad)}
 nav,.tel{display:none}
 
 main{position:relative;z-index:2;pointer-events:none}
-section{height:115svh}#cronuts,#party{height:200svh}#visit{height:100svh}
+section{height:115svh}#cronuts,#party{height:200svh}#visit{height:100lvh}
 .panel{position:fixed;inset:auto var(--pad) calc(var(--calls) + 16px);opacity:0}
 .panel.on{pointer-events:auto}
 #home .panel{opacity:1}
