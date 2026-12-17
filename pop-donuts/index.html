@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#3a160e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
-<link rel="modulepreload" href="donuts.js?v=1">
+<link rel="modulepreload" href="donuts.js?v=2">
 </head>
 <body>
 <canvas id="scene" role="img" aria-label="Donuts, a cronut, kolaches and a box of a dozen that move as you scroll"></canvas>
@@ -61,6 +61,6 @@ const t = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', mo
 const at = t.hour + t.minute / 60, date = t.month + '/' + t.day, off = ['12/25', '1/1'], eve = ['12/24', '12/31'];
 document.getElementById('open').textContent = off.includes(date) ? 'Call for holiday hours' : at < 5 ? 'Opens today at 5 am' : at < 12.5 ? 'Open now until 12:30 pm' : eve.includes(date) ? 'Closed now. Call for holiday hours' : 'Closed now. Opens tomorrow at 5 am';
 </script>
-<script type="module" src="donuts.js?v=1"></script>
+<script type="module" src="donuts.js?v=2"></script>
 </body>
 </html>
