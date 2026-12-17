@@ -22,7 +22,7 @@ nav,.tel{display:none}
 #bar i::after{content:"";display:block;height:100%;background:var(--gold);transform:scaleX(var(--f,0));transform-origin:left}
 
 main{position:relative;z-index:2;pointer-events:none}
-section{height:115svh}#visit{height:100svh}
+section{height:115svh}#repair{height:205svh}#visit{height:100svh}
 .panel{position:fixed;inset:auto var(--pad) calc(var(--calls) + 18px);opacity:0}
 .panel.on{pointer-events:auto}
 #home .panel{opacity:1}
@@ -35,7 +35,12 @@ h2{font-size:clamp(38px,11vw,52px);line-height:1.04}
 .rate{display:inline-block;padding:6px 0;font-size:16px}
 blockquote p{margin:0!important;font-size:clamp(36px,11.2vw,56px)!important;line-height:1.02}
 blockquote footer{margin:10px 0 4px;font-size:16px}
-#open{color:var(--gold);font-weight:700}
+#open,.xmas{color:var(--gold);font-weight:700}
+.golds{display:flex;gap:8px;margin:12px 0 0 -8px}
+.golds button{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 14px 0 8px;border:1.5px solid transparent;border-radius:23px;background:none;color:inherit;font:600 16px/1 Mulish,system-ui,sans-serif;cursor:pointer}
+.golds button::before{content:"";width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#ffe3a0,#d99a2b)}
+.golds [data-gold=white]::before{background:linear-gradient(135deg,#fff,#b9b9b4)}.golds [data-gold=rose]::before{background:linear-gradient(135deg,#ffd2c2,#d07f64)}
+.golds [aria-pressed=true]{border-color:#fff}
 
 .calls{position:fixed;inset:auto 0 0;z-index:3;display:flex;gap:10px;padding:10px var(--pad) calc(12px + env(safe-area-inset-bottom))}
 .btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 24px;border:1.5px solid #fff;background:#fff;color:var(--green);font-size:18px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
@@ -43,7 +48,7 @@ blockquote footer{margin:10px 0 4px;font-size:16px}
 .btn:active{background:var(--gold);border-color:var(--gold);color:var(--deep)}
 
 /* no 3D available: an ordinary page */
-.plain #ring,.plain #bar,.plain #veil{display:none}.plain section{height:auto!important;padding:40px var(--pad)}.plain .head,.plain .panel{position:static;opacity:1!important;display:block}.plain main{padding-bottom:110px;pointer-events:auto}
+.plain #ring,.plain #bar,.plain #veil,.plain .golds{display:none}.plain section{height:auto!important;padding:40px var(--pad)}.plain .head,.plain .panel{position:static;opacity:1!important;display:block}.plain main{padding-bottom:110px;pointer-events:auto}
 
 @media(max-height:620px) and (max-width:819px){h1{font-size:32px}h2{font-size:34px}.panel p{font-size:16px}blockquote p{font-size:36px!important}}
 
@@ -59,6 +64,7 @@ blockquote footer{margin:10px 0 4px;font-size:16px}
   .home h1{width:min(29vw,440px);font-size:clamp(40px,4.5vw,72px)}.home .side{width:min(22vw,300px)}
   h2{font-size:clamp(40px,4.6vw,70px)}.panel p{margin-top:16px;font-size:19px}
   blockquote p{font-size:clamp(42px,5vw,76px)!important}
+  .golds{gap:0;margin:16px 0 0 10px}.golds button{gap:7px;padding:0 12px 0 7px;font-size:15px}.golds button::before{width:24px;height:24px}
   .calls{inset:auto auto 34px 50%;translate:-50%;padding:0}.btn{flex:none;min-width:170px}
   .btn:hover{background:var(--gold);border-color:var(--gold);color:var(--deep)}
 }
