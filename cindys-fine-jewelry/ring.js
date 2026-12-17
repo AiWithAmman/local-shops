@@ -224,7 +224,7 @@ void main(){
     soft.material.uniforms.k.value = 0.55 * (1 - clamp(now.tip * 1.1)); floor.material.opacity = 0.3 * (1 - clamp(now.tip)) * (1 - clamp(now.lift - 1));
 
     /* frame the rings in the space the words leave free */
-    const seeH = now.room, seeW = wide ? 0.36 : 0.88, tan = Math.tan(12 * PI / 180) * 2, far = Math.max(now.h / seeH / tan, now.w / seeW / tan / (W / H2));
+    const seeH = now.room, seeW = wide ? 0.31 : 0.88, tan = Math.tan(12 * PI / 180) * 2, far = Math.max(now.h / seeH / tan, now.w / seeW / tan / (W / H2));
     camera.aspect = W / H2; camera.near = Math.max(0.5, far - 6); camera.far = far + 9;
     camera.position.set(0, now.y + Math.sin(now.pitch) * far, Math.cos(now.pitch) * far); camera.lookAt(0, now.y, 0);
     camera.setViewOffset(W, H2, 0, (0.5 - now.mid) * H2, W, H2);
