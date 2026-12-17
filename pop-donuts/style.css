@@ -1,0 +1,62 @@
+/* phone first; the wide layout is at the end */
+:root{--ink:#3a160e;--bg:#ffcb3d;--pad:22px;--calls:calc(78px + env(safe-area-inset-bottom));--fat:"Bagel Fat One",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:500 18px/1.4 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,p,blockquote{margin:0}
+h1,h2,.logo{font-family:var(--fat);font-weight:400}
+a{color:inherit;text-underline-offset:.25em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+
+#scene{position:fixed;inset:0 auto auto 0;width:100%;height:100lvh;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .3s}
+#scene.on{opacity:1}#scene:active{cursor:grabbing}
+
+.head{position:fixed;inset:0 0 auto;z-index:3}
+.concept{padding:6px;background:var(--ink);color:#fff;font-size:clamp(11px,3.25vw,14px);line-height:1.35;text-align:center}
+header{display:flex;align-items:center;gap:30px;padding:12px var(--pad)}
+.logo{margin-right:auto;font-size:25px;line-height:1.1;text-decoration:none;white-space:nowrap;opacity:var(--logo,0)}
+nav,.tel{display:none}
+
+main{position:relative;z-index:2;pointer-events:none}
+section{height:115svh}#cronuts,#party{height:200svh}#visit{height:100svh}
+.panel{position:fixed;inset:auto var(--pad) calc(var(--calls) + 16px);opacity:0}
+.panel.on{pointer-events:auto}
+#home .panel{opacity:1}
+.home{top:calc(50px + 3svh);display:flex;flex-direction:column;justify-content:space-between;pointer-events:none!important}
+.home a{pointer-events:auto}
+h1{text-align:center;line-height:.8;font-size:min(38vw,25svh)}
+h1 span{display:block}.pop{white-space:nowrap}
+#o{display:inline-block;width:.96em;height:.96em;vertical-align:-.12em}
+h1{margin-block:auto}.word{font-size:.667em;line-height:1;margin-top:.03em}
+h2{font-size:clamp(50px,15.5vw,72px);line-height:.95}
+.panel p{margin-top:10px;font-size:19px;text-wrap:pretty}
+.home .side{text-align:center}.home .side p{margin:0;font-size:20px;font-weight:700;text-wrap:balance}
+.rate{display:inline-block;padding:8px 0;font-size:17px;text-wrap:balance}
+blockquote{margin-top:12px;font-size:17px;text-wrap:balance}cite{font-style:normal;font-weight:700;white-space:nowrap}
+.panel #open{font-size:22px;font-weight:700}
+
+.calls{position:fixed;inset:auto 0 0;z-index:3;display:flex;gap:10px;padding:10px var(--pad) calc(14px + env(safe-area-inset-bottom))}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:54px;padding:0 22px;border:2.5px solid var(--ink);border-radius:30px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.btn.line{background:none;color:var(--ink)}
+.btn:active{background:#fff;color:var(--ink)}
+
+/* no 3D available: an ordinary page */
+.plain #scene{display:none}.plain section{height:auto!important;padding:40px var(--pad)}.plain .head,.plain .panel{position:static;opacity:1!important;display:block}.plain main{padding-bottom:110px;pointer-events:auto}.plain #o{border:.2em solid #f2769f;border-radius:50%}
+
+@media(max-height:620px) and (max-width:819px){h2{font-size:46px}.panel p{font-size:17px;margin-top:6px}.home .side p{font-size:18px}blockquote{font-size:16px;margin-top:8px}}
+
+@media(min-width:820px){
+  :root{--pad:clamp(40px,5vw,90px)}
+  header{padding-block:18px}.logo{font-size:30px}
+  nav{display:flex;gap:26px}nav a,.tel{font-size:17px;font-weight:700;text-decoration:none}nav a:hover{text-decoration:underline}
+  .tel{display:block}
+  .panel{inset:0 auto;top:50%;bottom:auto;translate:0 -50%;width:min(28vw,460px)}
+  .panel.left{left:var(--pad)}.panel.right{right:var(--pad)}
+  .panel.home{inset:96px var(--pad) 112px;translate:none;width:auto;justify-content:center;gap:2svh}.home h1{margin-block:0}
+  h1{font-size:min(24vw,35svh)}.home .side p{font-size:clamp(20px,1.7vw,26px)}
+  h2{font-size:clamp(54px,6.3vw,104px)}.panel p{margin-top:16px;font-size:clamp(20px,1.6vw,26px)}blockquote{margin-top:20px;font-size:clamp(18px,1.4vw,22px)}.rate{font-size:clamp(17px,1.3vw,20px)}.panel #open{font-size:clamp(23px,1.8vw,30px)}
+  .calls{inset:auto auto 34px 50%;translate:-50%;padding:0}.btn{flex:none;min-width:170px}
+  .btn:hover{background:#fff;color:var(--ink)}
+}
+@media(min-width:820px) and (max-width:1040px){.tel{display:none}}
+@media(prefers-reduced-motion:reduce){.btn,#scene{transition:none}}
