@@ -30,7 +30,7 @@
 <main>
   <section id="home"><div class="panel home">
     <h1>Made, fixed and engraved in Carrollton</h1>
-    <div class="side"><p>A family jewelry shop on Josey Lane.</p><a class="rate" href="#reviews">4.7 out of 5 from 46 Google reviews</a></div>
+    <div class="side"><p>A family jewelry shop on Josey Lane.</p><p class="xmas" hidden></p><a class="rate" href="#reviews">4.7 out of 5 from 46 Google reviews</a></div>
   </div></section>
   <section id="repair"><div class="panel left">
     <h2>Sized and repaired</h2>
@@ -39,6 +39,7 @@
   <section id="custom"><div class="panel right">
     <h2>Made for you</h2>
     <p>Engagement rings and custom pieces, made the way you want them.</p>
+    <div class="golds" role="group" aria-label="Gold color"><button data-gold="yellow" aria-pressed="true">Yellow</button><button data-gold="white" aria-pressed="false">White</button><button data-gold="rose" aria-pressed="false">Rose</button></div>
   </div></section>
   <section id="engraving"><div class="panel left">
     <h2>Engraved to keep</h2>
@@ -50,15 +51,23 @@
   </div></section>
   <section id="visit"><div class="panel left">
     <h2>Come by the shop</h2>
-    <p>1235 S Josey Ln, Suite&nbsp;652, Carrollton<br><b id="open"></b><br>Monday to Saturday, 10&nbsp;am&nbsp;to&nbsp;6&nbsp;pm</p>
+    <p>1235 S Josey Ln, Suite&nbsp;652, Carrollton<br><b id="open"></b><br>Monday to Saturday, 10&nbsp;am&nbsp;to&nbsp;6&nbsp;pm<br><span class="xmas" hidden></span></p>
   </div></section>
 </main>
 <div class="calls"><a class="btn" href="tel:+19724186850">Call the shop</a><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=Cindy%27s+Fine+Jewelry+1235+S+Josey+Ln+Carrollton+TX+75006" target="_blank" rel="noopener">Directions</a></div>
 <script>
-/* open or closed right now, in Texas time */
-const t = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).forEach(p => t[p.type] = p.value);
-const h = +t.hour, sun = t.weekday === 'Sun', sat = t.weekday === 'Sat';
-document.getElementById('open').textContent = !sun && h >= 10 && h < 18 ? 'Open until 6 pm' : !sun && h < 10 ? 'Opens at 10 this morning' : sat ? 'Closed. Opens Monday at 10 am' : 'Closed. Opens tomorrow at 10 am';
+/* open or closed right now, in Texas time. Holiday hours are from the shop's Facebook post of December 12, 2026 */
+const t = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).forEach(p => t[p.type] = +p.value);
+const special = { '2026-12-20': [11, 15], '2026-12-25': null, '2027-1-1': 'ask' }, clock = h => (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm');
+const day = n => { const d = new Date(Date.UTC(t.year, t.month - 1, t.day + n)), k = d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); return { name: d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), hours: k in special ? special[k] : d.getUTCDay() ? [10, 18] : null }; };
+const today = day(0).hours, ask = "Call for New Year's Day hours"; let says;
+if (today === 'ask') says = ask;
+else if (today && t.hour < today[0]) says = 'Opens today at ' + clock(today[0]);
+else if (today && t.hour < today[1]) says = 'Open until ' + clock(today[1]);
+else { let n = 1; while (!day(n).hours) n++; const next = day(n); says = next.hours === 'ask' ? 'Closed now. ' + ask : 'Closed. Opens ' + (n === 1 ? 'tomorrow' : next.name) + ' at ' + clock(next.hours[0]); }
+document.getElementById('open').textContent = says;
+const xmas = t.year === 2026 && t.month === 12 && (t.day < 20 ? 'Open Sunday, Dec 20, 11 am to 3 pm' : t.day === 20 ? 'Open today, 11 am to 3 pm' : t.day < 24 ? 'Open Christmas Eve until 6 pm' : t.day === 24 ? 'Open today until 6 pm' : t.day === 25 && 'Closed today. Merry Christmas!');
+if (xmas) document.querySelectorAll('.xmas').forEach(e => { e.textContent = xmas.replace(/(\d) (am|pm)/g, '$1\u00a0$2'); e.hidden = false; });
 </script>
 <script type="module" src="ring.js"></script>
 </body>
